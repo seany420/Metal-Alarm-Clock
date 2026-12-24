@@ -2,15 +2,16 @@
 
 Two versions live here: a native iPhone app in `ios/` that rings with the phone locked, and the original web version (`index.html`).
 
-A phone clock with sword and dagger hands, blood oozing off the top of the screen, a hockey mask and a bloody knife flanking the face. The alarm rotates through a metal setlist: every morning plays the next song down the list.
+A forged iron phone clock with sword and dagger hands. Blood pours off the top of the screen, drips and splashes off the blade tips, and pools along the bottom. Bats and crows cross the screen every hour on the hour. The alarm rotates through a metal setlist: every morning plays the next song down the list.
 
 ## Use it
 
 1. Open `index.html` on your phone (see "Put it on your phone" below).
 2. **The Summoning:** set the time, pick the days, tap **Arm it**.
 3. **The Setlist:** tap **Load** on each song and pick the audio file from your phone. Default slots: For Whom the Bell Tolls, Raining Blood, Domination, (sic), Blackened, Blind, Epic, Master of Puppets, Iron Man. Add more with **Add more songs** (files named `Band - Title.mp3` get split automatically).
-4. **The Backdrop:** optional picture behind the clock. Any slasher still or album art you've saved works.
-5. Before bed, plug in and tap **Nightstand mode**. It keeps the screen awake and hides the controls.
+4. **Crow Omens:** reminders. Set a time and a note; a crow caws 3 times, crows fly across, and the note stays on screen until you dismiss it. **Hear the crow** and **Summon the flock** test them.
+5. **The Backdrop:** optional picture behind the clock. Any slasher still or album art you've saved works.
+6. **Daytime display** runs the full show with the screen kept awake. Before bed, plug in and tap **Nightstand mode**: dimmed, slower blood, alarm armed.
 
 When it goes off: **Snooze** gives 9 minutes. **Hold to kill it** takes a 2-second hold.
 
@@ -25,13 +26,13 @@ Turn on GitHub Pages: repo **Settings → Pages → Deploy from a branch**, pick
 
 ## Limits
 
-- It's a web app, so the page has to be **open and on screen** when the alarm time hits. Phones freeze background tabs. Nightstand mode exists for this.
+- It's a web app, so the page has to be **open and on screen** for alarms, omens and the hourly flock. Phones freeze background tabs. The display modes exist for this.
 - Songs aren't included. Load files you own; they stay on your phone (browser storage) and never upload anywhere.
-- The hockey mask and knife are generic drawings. Use The Backdrop for actual movie stills.
+- No movie characters or props are drawn in. Use The Backdrop for stills you've saved.
 
 ## Files
 
-- `index.html`: the whole app (clock, alarm, setlist, synth riff)
+- `index.html`: the whole app (clock, canvas blood effects, alarm, setlist, crow omens, synth riff and crow caw)
 - `manifest.webmanifest`, `icon.svg`, `sw.js`: home-screen install and offline support
 
 ---

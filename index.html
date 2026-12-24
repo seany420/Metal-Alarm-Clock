@@ -12,179 +12,154 @@
 <title>Metal Alarm Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;800&family=Cinzel:wght@700&family=Metal+Mania&family=UnifrakturMaguntia&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;800&family=Cinzel:wght@500;700;900&family=Metal+Mania&family=UnifrakturMaguntia&display=swap">
 <style>
-/* Layout: one dark crypt column. Sword-handed clock flanked by a hockey mask and a bloody knife, blood oozing off the top of the screen, controls stacked below. */
+/* Layout: one dark crypt column. A forged iron clock with blade hands sits up top, blood pours off the top of the screen,
+   drips off the blade tips and pools at the bottom. Everything bloody is drawn on two canvases laid over the page. */
 :root {
-  --void: #070405;
-  --crypt: #130b0c;
-  --crypt-2: #1c1012;
+  --void: #050304;
+  --crypt: #120a0b;
+  --crypt-2: #1b0f11;
   --line: #3a2224;
-  --bone: #e3d6bd;
-  --ash: #9a8a80;
+  --line-hi: #5c1a1f;
+  --bone: #e9dcc3;
+  --ash: #a3928a;
   --blood: #9e0b12;
   --blood-hi: #d8141e;
   --blood-dark: #4a0307;
-  --steel: #c3c6cc;
-  --brass: #7a5d2a;
-  --display: "Metal Mania", "Pirata One", Impact, fantasy;
+  --brass: #8a6a33;
+  --display: "Metal Mania", Impact, fantasy;
+  --title: "Cinzel", "Trajan Pro", Georgia, serif;
   --gothic: "UnifrakturMaguntia", "Old English Text MT", Georgia, serif;
   --body: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   color-scheme: dark;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; overflow: hidden; }
-/* The page scrolls inside #scroller so the blood band stays pinned to the top of the screen. */
-#scroller { position: relative; z-index: 10; height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 body {
-  margin: 0;
-  background: var(--void);
-  color: var(--bone);
-  font-family: var(--body);
-  font-size: 18px;
-  line-height: 1.4;
-  overflow-x: clip;
-  -webkit-tap-highlight-color: transparent;
+  margin: 0; background: var(--void); color: var(--bone);
+  font-family: var(--body); font-size: 18px; line-height: 1.4;
+  overflow-x: clip; -webkit-tap-highlight-color: transparent;
 }
+/* The page scrolls inside #scroller so the blood layers stay pinned to the screen. */
+#scroller { position: relative; z-index: 10; height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 button, input, label.btn { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--blood-hi); outline-offset: 3px; }
 
 /* ---------- atmosphere ---------- */
 #wall {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 30%, var(--crypt-2) 0%, var(--void) 70%);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 28%, rgba(90, 8, 14, .35) 0%, transparent 70%),
+    radial-gradient(ellipse at 50% 30%, #1e1012 0%, var(--void) 72%);
 }
-#wall img {
-  width: 100%; height: 100%; object-fit: cover;
-  opacity: .32; filter: grayscale(1) contrast(1.25) brightness(.8);
-  mix-blend-mode: luminosity;
-}
+#wall img { width: 100%; height: 100%; object-fit: cover; opacity: .3; filter: grayscale(1) contrast(1.25) brightness(.8); mix-blend-mode: luminosity; }
 #wall::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(to bottom, transparent 40%, var(--void) 100%),
-              radial-gradient(ellipse at center, transparent 40%, rgba(70, 0, 5, .45) 100%);
+  background: linear-gradient(to bottom, transparent 45%, var(--void) 100%),
+              radial-gradient(ellipse at center, transparent 45%, rgba(60, 0, 4, .5) 100%);
 }
-#gore {
-  position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden;
+#moon {
+  position: fixed; z-index: 1; pointer-events: none; top: -14vmin; right: -22vmin; width: 90vmin; height: 90vmin; border-radius: 50%;
+  background: radial-gradient(circle, rgba(215, 50, 45, .75) 0 15%, rgba(150, 14, 20, .4) 17%, rgba(110, 6, 12, .16) 42%, transparent 70%);
+  opacity: 0; transition: opacity 1.6s ease;
 }
-#gore .band {
-  position: absolute; top: 0; left: 0; width: 100%; height: 34px;
-  top: env(safe-area-inset-top, 0px);
-}
-.drip {
-  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px);
-  width: var(--w); height: 4px;
-  background: linear-gradient(to bottom, var(--blood-dark), var(--blood));
-  border-radius: 0 0 999px 999px;
-  animation: ooze var(--d) cubic-bezier(.6, 0, .9, .6) var(--delay) infinite;
-}
-.drip i {
-  position: absolute; left: 50%; bottom: -5px; width: calc(var(--w) * 1.5); aspect-ratio: 3 / 4;
-  translate: -50% 0; background: var(--blood);
-  border-radius: 50% 50% 50% 50% / 60% 60% 42% 42%;
-  animation: fall var(--d) ease-in var(--delay) infinite;
-}
-@keyframes ooze { 0% { height: 4px } 72% { height: var(--h) } 100% { height: var(--h) } }
-@keyframes fall {
-  0%, 72% { transform: translateY(0); opacity: 1 }
-  99% { transform: translateY(110vh); opacity: .9 }
-  100% { transform: translateY(110vh); opacity: 0 }
-}
+body.flock #moon { opacity: 1; }
+canvas.layer { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
+#stains { z-index: 20; }
+#fx { z-index: 110; }
 
 /* ---------- page ---------- */
 .wrap {
-  position: relative; z-index: 10;
-  max-width: 640px; margin: 0 auto;
+  position: relative; z-index: 10; max-width: 640px; margin: 0 auto;
   padding-inline: 16px;
-  padding-block: 44px 64px;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 46px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 70px);
   display: flex; flex-direction: column; gap: 22px;
 }
 header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .wordmark {
   margin: 0; font-family: var(--display); font-weight: 400;
-  font-size: clamp(2rem, 9vw, 3rem); line-height: 1; letter-spacing: .02em;
-  color: var(--bone); text-shadow: 0 2px 0 var(--blood-dark), 0 0 18px rgba(216, 20, 30, .35);
+  font-size: clamp(2.1rem, 9.5vw, 3.1rem); line-height: 1; letter-spacing: .02em;
+  color: var(--bone); text-shadow: 0 2px 0 var(--blood-dark), 0 0 22px rgba(216, 20, 30, .4);
 }
 .wordmark span { color: var(--blood-hi); }
-.tagline { margin: 0; color: var(--ash); font-size: .95rem; letter-spacing: .14em; text-transform: uppercase; }
+.tagline { margin: 0; color: var(--ash); font-family: var(--title); font-weight: 500; font-size: .8rem; letter-spacing: .32em; text-transform: uppercase; }
 
-.stage { position: relative; width: min(100%, 520px); margin: 0 auto; overflow-x: clip; overflow-y: visible; }
-#clock { display: block; width: 84%; margin: 0 auto; overflow: visible; }
-.prop { position: absolute; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .8)); }
-.prop.mask { width: 23%; left: 2%; bottom: 4%; rotate: -14deg; }
-.prop.knife { width: 11%; right: 5%; bottom: 2%; rotate: 22deg; }
+.stage { position: relative; width: min(100%, 520px); margin: 0 auto; }
+#clock { display: block; width: 90%; margin: 0 auto; overflow: visible; }
 
 .readout { display: grid; justify-items: center; gap: 2px; text-align: center; }
 .digital {
   font-weight: 800; font-size: clamp(3.6rem, 18vw, 6.2rem); line-height: .95;
   font-variant-numeric: tabular-nums; letter-spacing: .01em;
-  text-shadow: 0 0 22px rgba(216, 20, 30, .35), 0 3px 0 var(--blood-dark);
+  text-shadow: 0 0 26px rgba(216, 20, 30, .4), 0 3px 0 var(--blood-dark);
 }
 .digital small { font-size: .38em; color: var(--blood-hi); margin-left: .12em; }
-.date { font-family: var(--gothic); font-size: 1.35rem; color: var(--ash); }
-.status {
-  margin-top: 10px; display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
-  font-size: 1.05rem; letter-spacing: .04em;
-}
-.pill {
-  display: inline-block; padding: 2px 10px; border-radius: 4px;
-  font-weight: 800; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase;
-  border: 1px solid var(--line); color: var(--ash);
-}
-.pill.on { background: var(--blood); border-color: var(--blood-hi); color: var(--bone); }
+.date { font-family: var(--gothic); font-size: 1.4rem; color: var(--ash); }
+.status { margin-top: 10px; display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 1.05rem; letter-spacing: .04em; }
+.omen-line { font-size: 1rem; color: var(--ash); letter-spacing: .04em; }
+.omen-line b { color: var(--bone); font-weight: 600; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 3px; font-weight: 800; font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; border: 1px solid var(--line); color: var(--ash); }
+.pill.on { background: linear-gradient(var(--blood-hi), var(--blood)); border-color: var(--blood-hi); color: var(--bone); }
 .pill.snooze { border-color: var(--brass); color: var(--bone); }
 
 .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.actions.start { justify-content: flex-start; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 46px; padding: 0 18px; border-radius: 6px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--crypt-2);
-  font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: .95rem;
+  min-height: 46px; padding: 0 18px; border-radius: 4px; cursor: pointer;
+  border: 1px solid var(--line); background: linear-gradient(#22141600, #0d0708), var(--crypt-2);
+  font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: .92rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
 }
 .btn:hover { border-color: var(--blood-hi); }
-.btn.primary { background: var(--blood); border-color: var(--blood-hi); }
-.btn.small { min-height: 36px; padding: 0 12px; font-size: .8rem; }
+.btn.primary { background: linear-gradient(#b8101a, #7d070d); border-color: var(--blood-hi); box-shadow: inset 0 1px 0 rgba(255, 180, 180, .25), 0 0 18px rgba(216, 20, 30, .25); }
+.btn.small { min-height: 38px; padding: 0 12px; font-size: .8rem; }
 
 .panel {
-  background: color-mix(in srgb, var(--crypt) 92%, transparent);
-  border: 1px solid var(--line); border-radius: 8px;
-  padding: 18px 16px; display: grid; gap: 14px;
+  position: relative;
+  background: linear-gradient(180deg, rgba(30, 14, 16, .94), rgba(12, 7, 8, .94));
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 20px 16px 18px; display: grid; gap: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .04);
 }
+.panel::before { content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--blood-hi), transparent); opacity: .7; }
 .panel h2 {
-  margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.7rem; line-height: 1.1;
-  color: var(--bone); text-wrap: balance;
+  margin: 0; font-family: var(--title); font-weight: 700; font-size: 1.28rem; line-height: 1.15;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--bone); text-wrap: balance;
 }
 .panel h2 span { color: var(--blood-hi); }
 .panel p { margin: 0; color: var(--ash); max-width: 62ch; }
-.panel .hint { font-size: .95rem; }
+.panel .hint { font-size: .98rem; }
 
+.field {
+  background: var(--void); border: 1px solid var(--line); border-radius: 4px; color: var(--bone);
+  min-height: 46px; padding: 4px 12px; font-size: 1.1rem;
+}
 .alarm-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-#alarm-time {
-  background: var(--void); border: 1px solid var(--line); border-radius: 6px;
-  font-weight: 800; font-size: 2.4rem; padding: 2px 12px; min-height: 64px;
-  font-variant-numeric: tabular-nums; color: var(--bone);
-}
+#alarm-time { font-weight: 800; font-size: 2.4rem; padding: 2px 12px; min-height: 64px; font-variant-numeric: tabular-nums; }
 .arm {
-  min-height: 64px; padding: 0 22px; border-radius: 6px; cursor: pointer;
+  min-height: 64px; padding: 0 22px; border-radius: 4px; cursor: pointer;
   border: 2px solid var(--line); background: var(--void);
-  font-family: var(--display); font-size: 1.6rem; letter-spacing: .04em;
+  font-family: var(--title); font-weight: 900; font-size: 1.15rem; letter-spacing: .14em; text-transform: uppercase;
 }
-.arm[aria-pressed="true"] { background: var(--blood); border-color: var(--blood-hi); box-shadow: 0 0 24px rgba(216, 20, 30, .4); }
+.arm[aria-pressed="true"] { background: linear-gradient(#b8101a, #7d070d); border-color: var(--blood-hi); box-shadow: 0 0 24px rgba(216, 20, 30, .45); }
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .days button {
-  min-height: 44px; border-radius: 6px; cursor: pointer;
+  min-height: 44px; border-radius: 4px; cursor: pointer;
   border: 1px solid var(--line); background: var(--void); color: var(--ash);
   font-weight: 800; letter-spacing: .08em;
 }
 .days button[aria-pressed="true"] { color: var(--bone); border-color: var(--blood-hi); background: var(--blood-dark); }
+.days.mini { gap: 4px; }
+.days.mini button { min-height: 34px; font-size: .85rem; }
 
-#setlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#setlist, #omens { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .track {
   display: grid; grid-template-columns: 2ch minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
-  padding: 10px 10px; border-radius: 6px; border: 1px solid transparent; background: var(--void);
+  padding: 10px; border-radius: 4px; border: 1px solid transparent; background: rgba(5, 3, 4, .85);
 }
 .track.is-next { border-color: var(--blood); }
 .track .num { color: var(--ash); font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
@@ -198,26 +173,55 @@ header { display: flex; justify-content: space-between; align-items: baseline; g
 .chip.ok { color: var(--bone); border-color: var(--brass); }
 .chip.next { color: var(--bone); background: var(--blood); border-color: var(--blood-hi); }
 .icon-btn {
-  min-width: 36px; min-height: 36px; border-radius: 6px; cursor: pointer;
+  min-width: 36px; min-height: 36px; border-radius: 4px; cursor: pointer;
   border: 1px solid var(--line); background: var(--crypt-2); font-size: .8rem; letter-spacing: .08em; padding: 0 10px;
   text-transform: uppercase; font-weight: 600;
 }
 .icon-btn:hover { border-color: var(--blood-hi); }
+.icon-btn[aria-pressed="true"] { background: var(--blood); border-color: var(--blood-hi); color: var(--bone); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .notes { margin: 0; padding-left: 1.1em; color: var(--ash); display: grid; gap: 6px; max-width: 62ch; }
 .notes b { color: var(--bone); font-weight: 600; }
 .toast { min-height: 1.4em; color: var(--blood-hi); font-weight: 600; }
 
-/* ---------- nightstand ---------- */
-#night-exit { display: none; }
-body.night .panel, body.night header, body.night .actions { display: none; }
-body.night #night-exit { display: inline-flex; position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; opacity: .55; }
-body.night .wrap { min-height: 100%; justify-content: center; padding-top: 40px; }
-body.night .stage { width: min(100%, 62vh, 560px); }
+/* crow omens */
+.omen-form { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.omen-form .btn { grid-column: 1 / -1; }
+#omen-time { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.4rem; }
+.omen { display: grid; gap: 8px; padding: 10px; border-radius: 4px; background: rgba(5, 3, 4, .85); border: 1px solid transparent; }
+.omen.off { opacity: .55; }
+.omen .top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.omen .when { font-weight: 800; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.omen .what { flex: 1 1 8ch; min-width: 0; overflow-wrap: anywhere; color: var(--bone); }
+.omen .ops { display: flex; gap: 6px; justify-content: flex-end; }
+.check { display: flex; align-items: center; gap: 10px; color: var(--ash); cursor: pointer; }
+.check input { width: 22px; height: 22px; accent-color: var(--blood-hi); }
+
+/* ---------- display modes (daytime + nightstand) ---------- */
+#display-exit { display: none; }
+body.display .panel, body.display header, body.display .actions { display: none; }
+body.display #display-exit { display: inline-flex; position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 120; opacity: .6; }
+body.display .wrap { min-height: 100%; justify-content: center; padding-top: calc(env(safe-area-inset-top, 0px) + 40px); }
+body.display .stage { width: min(100%, 64vh, 580px); }
 .lock-note { color: var(--ash); font-size: .9rem; text-align: center; }
-/* Low power: freeze the blood and dim everything except the alarm screen. Black pixels on OLED iPhones draw almost no power. */
-body.lowpower .drip, body.lowpower .drip i, body.lowpower .rim-drip { animation-play-state: paused; }
-body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; pointer-events: none; background: rgba(0, 0, 0, .5); }
+/* Nightstand: dim everything except the alarm screen. Black pixels on OLED iPhones draw almost no power. */
+body.night::after { content: ""; position: fixed; inset: 0; z-index: 35; pointer-events: none; background: rgba(0, 0, 0, .5); }
+body.night #fx { opacity: .55; }
+body.night #stains { opacity: .6; }
+
+/* ---------- omen banner ---------- */
+#omen-banner {
+  position: fixed; left: 50%; translate: -50% 0; z-index: 130;
+  top: calc(env(safe-area-inset-top, 0px) + 54px);
+  width: min(calc(100% - 32px), 460px);
+  background: linear-gradient(180deg, rgba(28, 10, 12, .97), rgba(8, 4, 5, .97));
+  border: 1px solid var(--blood-hi); border-radius: 6px; padding: 14px 16px;
+  box-shadow: 0 0 40px rgba(216, 20, 30, .35), 0 16px 40px rgba(0, 0, 0, .7);
+  display: grid; gap: 6px; text-align: center;
+}
+#omen-banner .kick { font-family: var(--title); font-weight: 700; letter-spacing: .26em; text-transform: uppercase; font-size: .78rem; color: var(--blood-hi); }
+#omen-banner b { font-family: var(--gothic); font-weight: 400; font-size: 1.9rem; line-height: 1.15; overflow-wrap: anywhere; }
+#omen-banner .btn { justify-self: center; }
 
 /* ---------- ringing ---------- */
 #ring {
@@ -240,24 +244,16 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
   background: linear-gradient(to right, var(--blood-hi) calc(var(--p) * 100%), var(--crypt-2) 0);
   border-color: var(--blood-hi);
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .drip, .drip i { animation: none; }
-  .drip { height: var(--h); }
-  .drip i { display: none; }
   #ring { animation: none; background: var(--blood-dark); }
-  .rim-drip { animation: none !important; }
 }
-.rim-drip { transform-box: fill-box; transform-origin: 50% 0; animation: rimooze 7s ease-in-out infinite alternate; }
-@keyframes rimooze { from { transform: scaleY(.35) } to { transform: scaleY(1) } }
 </style>
 </head><!--shell-->
 <body><!--shell-->
 
 <div id="wall" aria-hidden="true"><img id="wall-img" alt="" hidden></div>
-<div id="gore" aria-hidden="true">
-  <svg class="band" viewBox="0 0 100 10" preserveAspectRatio="none"><path id="band-path" fill="#9e0b12"/></svg>
-</div>
+<div id="moon" aria-hidden="true"></div>
+<canvas id="stains" class="layer" aria-hidden="true"></canvas>
 
 <div id="scroller">
 <main class="wrap">
@@ -267,109 +263,127 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
   </header>
 
   <section class="stage" aria-label="Clock">
-    <svg id="clock" viewBox="-215 -215 430 490" role="img" aria-label="Analog clock with sword hands">
+    <svg id="clock" viewBox="-215 -215 430 490" role="img" aria-label="Forged iron clock with blade hands">
       <defs>
-        <radialGradient id="faceGrad" cx="50%" cy="42%" r="60%">
-          <stop offset="0" stop-color="#2a1416"/>
-          <stop offset=".7" stop-color="#0d0607"/>
-          <stop offset="1" stop-color="#030102"/>
-        </radialGradient>
         <linearGradient id="iron" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#6d6a6a"/>
-          <stop offset=".5" stop-color="#2a2727"/>
-          <stop offset="1" stop-color="#4c4848"/>
+          <stop offset="0" stop-color="#8a8683"/>
+          <stop offset=".35" stop-color="#3a3634"/>
+          <stop offset=".6" stop-color="#1c1a19"/>
+          <stop offset="1" stop-color="#5a5552"/>
         </linearGradient>
-        <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#7d828a"/>
-          <stop offset=".48" stop-color="#eef0f3"/>
-          <stop offset=".52" stop-color="#9da2aa"/>
-          <stop offset="1" stop-color="#5a5f66"/>
+        <linearGradient id="bevelIn" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#9a9591"/>
+          <stop offset=".5" stop-color="#2a2725"/>
+          <stop offset="1" stop-color="#0a0909"/>
         </linearGradient>
-        <linearGradient id="bloodGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#4a0307"/>
-          <stop offset="1" stop-color="#c0101a"/>
+        <linearGradient id="spikeL" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2b2827"/><stop offset="1" stop-color="#8e8986"/>
         </linearGradient>
+        <linearGradient id="spikeR" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#3a3634"/><stop offset="1" stop-color="#121010"/>
+        </linearGradient>
+        <radialGradient id="rivet" cx="35%" cy="30%" r="70%">
+          <stop offset="0" stop-color="#d9d4cc"/><stop offset=".35" stop-color="#7a746e"/><stop offset="1" stop-color="#151312"/>
+        </radialGradient>
+        <linearGradient id="steelL" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#8f949c"/><stop offset=".7" stop-color="#f4f6f8"/><stop offset="1" stop-color="#c9cdd3"/>
+        </linearGradient>
+        <linearGradient id="steelR" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#7e838b"/><stop offset=".4" stop-color="#5b6068"/><stop offset="1" stop-color="#2e3237"/>
+        </linearGradient>
+        <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e2bd72"/><stop offset=".45" stop-color="#8a6a33"/><stop offset="1" stop-color="#3a2a10"/>
+        </linearGradient>
+        <radialGradient id="brassBall" cx="35%" cy="30%" r="70%">
+          <stop offset="0" stop-color="#f3d798"/><stop offset=".45" stop-color="#9a7638"/><stop offset="1" stop-color="#2e200b"/>
+        </radialGradient>
+        <linearGradient id="bladeBlood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#5a0309"/><stop offset=".45" stop-color="#b10f19"/><stop offset="1" stop-color="#6d050b"/>
+        </linearGradient>
+        <linearGradient id="rimBlood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3c0205"/><stop offset=".6" stop-color="#a00c15"/><stop offset="1" stop-color="#d0131d"/>
+        </linearGradient>
+        <radialGradient id="cap" cx="38%" cy="32%" r="70%">
+          <stop offset="0" stop-color="#5a5452"/><stop offset=".6" stop-color="#1a1414"/><stop offset="1" stop-color="#050303"/>
+        </radialGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="dialClip"><circle r="172"/></clipPath>
+        <clipPath id="rimClip"><circle r="186"/></clipPath>
       </defs>
-      <g id="rim-drips"></g>
+
       <g id="spikes"></g>
-      <circle r="184" fill="url(#iron)" stroke="#000" stroke-width="2"/>
-      <circle r="174" fill="url(#faceGrad)" stroke="#0a0505" stroke-width="3"/>
-      <circle r="110" fill="none" stroke="#3a2224" stroke-width="1" stroke-dasharray="2 6"/>
+      <circle r="187" fill="#000"/>
+      <circle r="185" fill="url(#iron)"/>
+      <image id="rim-tex" x="-186" y="-186" width="372" height="372" clip-path="url(#rimClip)" preserveAspectRatio="none"/>
+      <circle r="176" fill="url(#bevelIn)"/>
+      <circle r="185" fill="none" stroke="#000" stroke-width="2"/>
+      <g id="rivets"></g>
+      <circle r="172" fill="#0c0607"/>
+      <image id="dial-tex" x="-172" y="-172" width="344" height="344" clip-path="url(#dialClip)" preserveAspectRatio="none"/>
+      <circle r="172" fill="none" stroke="#000" stroke-width="3"/>
+      <circle r="110" fill="none" stroke="#3a2224" stroke-width="1" stroke-dasharray="2 6" opacity=".8"/>
       <g id="ticks"></g>
       <g id="numerals"></g>
-      <path d="M-30 150 Q-10 140 4 152 Q20 162 34 148" fill="none" stroke="#5a0a0e" stroke-width="3" opacity=".6"/>
+      <g id="rim-blood"></g>
+
+      <!-- hand shadows -->
+      <g fill="#000" opacity=".5">
+        <g id="sh-hour"><path d="M-8 -16 L-8 -86 L0 -106 L8 -86 L8 -16 Z"/><rect x="-28" y="-21" width="56" height="9" rx="4"/><rect x="-5" y="-13" width="10" height="30"/><circle cy="22" r="7.5"/></g>
+        <g id="sh-min"><path id="dagger-sh"/><rect x="-21" y="-12" width="42" height="9" rx="4"/><rect x="-4" y="-8" width="8" height="30"/><circle cy="26" r="5.5"/></g>
+        <g id="sh-sec"><path d="M-1.6 34 L-1.6 -150 L0 -164 L1.6 -150 L1.6 34 Z"/><circle cy="40" r="7"/></g>
+      </g>
 
       <!-- hour hand: broadsword -->
       <g id="hand-hour">
-        <path d="M-8 -16 L-8 -86 L0 -106 L8 -86 L8 -16 Z" fill="url(#steel)" stroke="#1c1d20" stroke-width="1.2"/>
-        <path d="M0 -20 L0 -90" stroke="#4d5158" stroke-width="2"/>
-        <path d="M-6 -60 Q0 -52 6 -64 L6 -40 Q0 -34 -6 -44 Z" fill="#9e0b12" opacity=".85"/>
-        <rect x="-26" y="-20" width="52" height="7" rx="3" fill="#7a5d2a" stroke="#2a1d0b"/>
-        <circle cx="-27" cy="-16.5" r="4.5" fill="#7a5d2a" stroke="#2a1d0b"/>
-        <circle cx="27" cy="-16.5" r="4.5" fill="#7a5d2a" stroke="#2a1d0b"/>
-        <rect x="-4.5" y="-13" width="9" height="30" rx="2" fill="#2b1a12"/>
-        <path d="M-4.5 -8 L4.5 -4 M-4.5 0 L4.5 4 M-4.5 8 L4.5 12" stroke="#5a3a22" stroke-width="1.5"/>
-        <circle cy="22" r="7" fill="#7a5d2a" stroke="#2a1d0b"/>
+        <path d="M0 -16 L-8 -18 L-8 -86 L0 -106 Z" fill="url(#steelL)"/>
+        <path d="M0 -16 L8 -18 L8 -86 L0 -106 Z" fill="url(#steelR)"/>
+        <path d="M0 -22 L0 -88" stroke="#3b3f45" stroke-width="1.6"/>
+        <path d="M-1.6 -24 L-1.6 -86" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/>
+        <path d="M-8 -86 L0 -106 L8 -86 L8 -66 Q7 -58 6 -66 L5.2 -74 Q4 -80 3 -72 L2.4 -50 Q1.4 -42 .4 -50 L-.6 -68 Q-2 -74 -3 -66 L-4 -60 Q-5.6 -52 -7 -60 L-8 -72 Z" fill="url(#bladeBlood)"/>
+        <path d="M-4.6 -84 L-1.2 -98" stroke="#ffd0d0" stroke-opacity=".55" stroke-width="1.1" stroke-linecap="round"/>
+        <circle cx="1.4" cy="-46" r="1.1" fill="#ffd0d0" opacity=".5"/>
+        <rect x="-27" y="-21" width="54" height="8" rx="3.5" fill="url(#brass)" stroke="#241806" stroke-width=".8"/>
+        <path d="M-24 -19.5 H24" stroke="#ffe7b0" stroke-opacity=".45" stroke-width=".8"/>
+        <circle cx="-28" cy="-17" r="5" fill="url(#brassBall)" stroke="#241806" stroke-width=".8"/>
+        <circle cx="28" cy="-17" r="5" fill="url(#brassBall)" stroke="#241806" stroke-width=".8"/>
+        <rect x="-4.6" y="-13" width="9.2" height="30" rx="2" fill="#2b1a12"/>
+        <path d="M-4.6 -9 L4.6 -5 M-4.6 -2 L4.6 2 M-4.6 5 L4.6 9 M-4.6 12 L4.6 16" stroke="#6a4628" stroke-width="1.6"/>
+        <circle cy="22" r="7" fill="url(#brassBall)" stroke="#241806" stroke-width=".8"/>
       </g>
 
       <!-- minute hand: serrated dagger -->
       <g id="hand-min">
-        <path id="dagger" fill="url(#steel)" stroke="#1c1d20" stroke-width="1.2"/>
-        <path d="M1.5 -14 L1.5 -128" stroke="#4d5158" stroke-width="1.5"/>
-        <path d="M-5 -150 L0 -156 L5 -150 L5 -128 Q0 -118 -5 -132 Z" fill="#b30d16"/>
-        <path d="M-20 -2 Q-12 -14 0 -10 Q12 -14 20 -2" fill="none" stroke="#1a1a1c" stroke-width="5" stroke-linecap="round"/>
-        <rect x="-3.5" y="-8" width="7" height="30" rx="2" fill="#141012"/>
-        <circle cy="26" r="5" fill="#cfc6b4"/>
-        <circle cx="-1.8" cy="25" r="1.3" fill="#141012"/>
-        <circle cx="1.8" cy="25" r="1.3" fill="#141012"/>
+        <path id="dagger-l" fill="url(#steelL)"/>
+        <path id="dagger-r" fill="url(#steelR)"/>
+        <path d="M0 -14 L0 -130" stroke="#3b3f45" stroke-width="1.2"/>
+        <path d="M-1.2 -18 L-1.2 -126" stroke="#fff" stroke-opacity=".4" stroke-width=".6"/>
+        <path d="M-5 -128 L0 -156 L5 -128 L5 -112 Q4.2 -104 3.4 -112 L2.6 -124 Q1.4 -130 .4 -122 L-.4 -98 Q-1.4 -90 -2.4 -98 L-3 -110 Q-4 -116 -5 -108 Z" fill="url(#bladeBlood)"/>
+        <path d="M-3 -130 L-.8 -146" stroke="#ffd0d0" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+        <path d="M-20 -3 Q-12 -15 0 -10 Q12 -15 20 -3" fill="none" stroke="#0e0e10" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M-19 -5 Q-12 -15 0 -11 Q12 -15 19 -5" fill="none" stroke="#6b6f76" stroke-width="1.2" stroke-linecap="round"/>
+        <rect x="-3.6" y="-8" width="7.2" height="30" rx="2" fill="#141012"/>
+        <path d="M-3.6 -3 H3.6 M-3.6 4 H3.6 M-3.6 11 H3.6" stroke="#2e2628" stroke-width="1.4"/>
+        <circle cy="26" r="5.2" fill="#d8cfbc"/>
+        <circle cx="-1.8" cy="25.2" r="1.3" fill="#141012"/>
+        <circle cx="1.8" cy="25.2" r="1.3" fill="#141012"/>
+        <path d="M-1.2 28.6 H1.2" stroke="#141012" stroke-width=".8"/>
       </g>
 
       <!-- second hand: blood needle -->
       <g id="hand-sec">
-        <path d="M-1.3 34 L-1.3 -150 L0 -164 L1.3 -150 L1.3 34 Z" fill="#d8141e"/>
-        <path d="M0 26 C-7 36 -7 44 0 46 C7 44 7 36 0 26 Z" fill="#9e0b12"/>
+        <path d="M-1.4 34 L-1.4 -150 L0 -164 L1.4 -150 L1.4 34 Z" fill="#c4111b"/>
+        <path d="M-.4 30 L-.4 -150" stroke="#ff8a8a" stroke-opacity=".6" stroke-width=".5"/>
+        <path d="M0 28 C-7.5 38 -7.5 46 0 48 C7.5 46 7.5 38 0 28 Z" fill="#8f0910"/>
+        <ellipse cx="-2.2" cy="40" rx="1.4" ry="2.6" fill="#ffc0c0" opacity=".5"/>
       </g>
 
-      <circle r="11" fill="#140b0c" stroke="#d8141e" stroke-width="2.5"/>
-      <circle r="3.5" fill="#c3c6cc"/>
-    </svg>
-
-    <!-- generic hockey mask -->
-    <svg class="prop mask" viewBox="0 0 120 164" aria-hidden="true">
-      <path d="M8 66 L-6 60 M112 66 L126 60 M14 110 L0 118 M106 110 L120 118" stroke="#1a1414" stroke-width="5"/>
-      <path d="M60 6 C96 6 113 40 111 82 C109 126 86 156 60 156 C34 156 11 126 9 82 C7 40 24 6 60 6 Z" fill="#e6dfcc" stroke="#7d7462" stroke-width="2.5"/>
-      <path d="M60 6 C96 6 113 40 111 82 C109 126 86 156 60 156" fill="none" stroke="#b9b09a" stroke-width="5" opacity=".5"/>
-      <ellipse cx="39" cy="68" rx="14" ry="9" fill="#0b0606" transform="rotate(10 39 68)"/>
-      <ellipse cx="81" cy="68" rx="14" ry="9" fill="#0b0606" transform="rotate(-10 81 68)"/>
-      <path d="M48 22 L60 34 L72 22" fill="none" stroke="#b0121b" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M22 86 L33 95 L25 106" fill="none" stroke="#b0121b" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M98 86 L87 95 L95 106" fill="none" stroke="#b0121b" stroke-width="5" stroke-linejoin="round"/>
-      <g fill="#140c0c">
-        <circle cx="46" cy="44" r="2.6"/><circle cx="60" cy="48" r="2.6"/><circle cx="74" cy="44" r="2.6"/>
-        <circle cx="54" cy="92" r="2.6"/><circle cx="66" cy="92" r="2.6"/>
-        <circle cx="48" cy="104" r="2.6"/><circle cx="60" cy="104" r="2.6"/><circle cx="72" cy="104" r="2.6"/>
-        <circle cx="42" cy="118" r="2.6"/><circle cx="54" cy="118" r="2.6"/><circle cx="66" cy="118" r="2.6"/><circle cx="78" cy="118" r="2.6"/>
-        <circle cx="48" cy="132" r="2.6"/><circle cx="60" cy="132" r="2.6"/><circle cx="72" cy="132" r="2.6"/>
-        <circle cx="60" cy="145" r="2.6"/>
-      </g>
-      <path d="M86 112 C94 118 92 128 96 140 C97 146 92 147 91 141 C89 132 84 124 80 120 Z" fill="#8f0a10" opacity=".9"/>
-      <path d="M30 40 C26 46 28 54 24 58" stroke="#8f0a10" stroke-width="3" fill="none" opacity=".7"/>
-    </svg>
-
-    <!-- generic kitchen knife -->
-    <svg class="prop knife" viewBox="0 0 60 220" aria-hidden="true">
-      <defs>
-        <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#f1f2f4"/><stop offset=".6" stop-color="#a6abb3"/><stop offset="1" stop-color="#6c7178"/>
-        </linearGradient>
-      </defs>
-      <rect x="16" y="4" width="26" height="62" rx="8" fill="#1d1513" stroke="#000" stroke-width="1.5"/>
-      <circle cx="29" cy="18" r="2.6" fill="#b9bcc2"/><circle cx="29" cy="35" r="2.6" fill="#b9bcc2"/><circle cx="29" cy="52" r="2.6" fill="#b9bcc2"/>
-      <rect x="14" y="64" width="30" height="8" rx="2" fill="#9ea3aa"/>
-      <path d="M15 72 L44 72 L44 150 Q42 194 18 214 Q22 176 15 150 Z" fill="url(#blade)" stroke="#555a61" stroke-width="1"/>
-      <path d="M44 128 Q42 176 18 214 Q21 190 22 168 C30 160 36 146 44 128 Z" fill="#a30d14" opacity=".92"/>
-      <path d="M24 186 C22 196 20 202 22 206" stroke="#a30d14" stroke-width="3" fill="none"/>
-      <circle cx="19" cy="214" r="3" fill="#a30d14"/>
+      <circle r="12" fill="url(#cap)" stroke="#b5121b" stroke-width="2.5"/>
+      <circle r="4" fill="url(#rivet)"/>
+      <!-- glass -->
+      <path d="M-150 -60 A160 160 0 0 1 60 -158 A190 190 0 0 0 -150 -60 Z" fill="url(#glass)"/>
+      <circle r="171" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="2"/>
     </svg>
   </section>
 
@@ -377,9 +391,11 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
     <div class="digital" id="digital" aria-live="off">--:--</div>
     <div class="date" id="date"></div>
     <div class="status"><span class="pill" id="arm-pill">Off</span><span id="status-text">No alarm set</span></div>
+    <div class="omen-line" id="omen-line" hidden></div>
   </div>
 
   <div class="actions">
+    <button class="btn primary" id="day-btn" type="button">Daytime display</button>
     <button class="btn primary" id="night-btn" type="button">Nightstand mode</button>
     <button class="btn" id="test-btn" type="button">Test alarm</button>
   </div>
@@ -389,18 +405,36 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
     <h2 id="alarm-h">The <span>Summoning</span></h2>
     <div class="alarm-row">
       <label class="vh" for="alarm-time">Alarm time</label>
-      <input type="time" id="alarm-time" value="06:30">
+      <input type="time" id="alarm-time" class="field" value="06:30">
       <button class="arm" id="arm-btn" type="button" aria-pressed="false">Arm it</button>
     </div>
     <div class="days" id="days" role="group" aria-label="Days the alarm goes off"></div>
     <p class="hint">Snooze gives you 9 minutes. Killing it means holding the button for 2 seconds, so you have to be at least half awake.</p>
   </section>
 
+  <section class="panel" aria-labelledby="omen-h">
+    <h2 id="omen-h">Crow <span>Omens</span></h2>
+    <p class="hint">A crow caws 3 times at each time you set, a murder of crows crosses the screen, and your note stays up until you dismiss it. Meds, meetings, leaving for work.</p>
+    <form class="omen-form" id="omen-form">
+      <label class="vh" for="omen-time">Omen time</label>
+      <input type="time" id="omen-time" class="field" value="12:00" required>
+      <label class="vh" for="omen-label">What it's for</label>
+      <input type="text" id="omen-label" class="field" placeholder="What's it for?" maxlength="60" autocomplete="off">
+      <button class="btn primary" type="submit">Add omen</button>
+    </form>
+    <ul id="omens"></ul>
+    <div class="actions start">
+      <button class="btn small" id="caw-test" type="button">Hear the crow</button>
+      <button class="btn small" id="flock-test" type="button">Summon the flock</button>
+    </div>
+    <label class="check"><input type="checkbox" id="hour-caw"> Caw when the bats and crows fly at the top of each hour</label>
+  </section>
+
   <section class="panel" aria-labelledby="set-h">
     <h2 id="set-h">The <span>Setlist</span></h2>
     <p class="hint">Each alarm plays the next song down the list, then wraps back to the top. Tap <b>Load</b> on a slot and pick the song file from your phone (MP3, M4A, whatever you own). Slots without a file get skipped. If nothing is loaded you get a built-in riff with a tolling bell.</p>
     <ol id="setlist"></ol>
-    <div class="actions" style="justify-content:flex-start">
+    <div class="actions start">
       <label class="btn small" for="add-files">Add more songs</label>
       <input type="file" id="add-files" multiple class="vh">
       <button class="btn small" id="reset-list" type="button">Restore default list</button>
@@ -411,7 +445,7 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
   <section class="panel" aria-labelledby="wall-h">
     <h2 id="wall-h">The <span>Backdrop</span></h2>
     <p class="hint">Put any picture behind the clock: your favorite slasher still, an album cover, a shot of your own haunted bedroom. It gets washed into grayscale so the blood stays red.</p>
-    <div class="actions" style="justify-content:flex-start">
+    <div class="actions start">
       <label class="btn small" for="wall-file">Choose image</label>
       <input type="file" id="wall-file" accept="image/*" class="vh">
       <button class="btn small" id="wall-clear" type="button">Remove image</button>
@@ -421,14 +455,15 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
   <section class="panel" aria-labelledby="keep-h">
     <h2 id="keep-h">Keep it <span>alive</span></h2>
     <ul class="notes">
-      <li><b>Leave this page open overnight.</b> Phones freeze background web pages, so the alarm only goes off while this screen is up. Tap Nightstand mode before bed.</li>
+      <li><b>Leave this page open.</b> Phones freeze background web pages, so alarms, omens and the hourly flock only happen while this screen is up.</li>
+      <li><b>Daytime display</b> runs the full show with the screen kept awake. <b>Nightstand mode</b> dims it, slows the blood down and arms your alarm.</li>
       <li><b>Plug the phone in</b> and turn the volume up. If the screen still dims, raise Auto-Lock (iPhone) or Screen timeout (Android) while it charges.</li>
       <li><b>Tap anything once</b> after opening the page. Browsers only allow sound after you've touched the page.</li>
-      <li><b>Run Test alarm</b> the first night so you know it's loud enough.</li>
+      <li><b>Run Test alarm</b> and <b>Hear the crow</b> the first time so you know they're loud enough.</li>
     </ul>
   </section>
 
-  <button class="btn" id="night-exit" type="button">Exit nightstand</button>
+  <button class="btn" id="display-exit" type="button">Exit</button>
 </main>
 </div>
 
@@ -444,6 +479,14 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
   </div>
 </div>
 
+<canvas id="fx" class="layer" aria-hidden="true"></canvas>
+
+<div id="omen-banner" hidden role="alert">
+  <span class="kick" id="ob-kick">The crow calls</span>
+  <b id="ob-label"></b>
+  <button class="btn small" id="ob-dismiss" type="button">Dismiss</button>
+</div>
+
 <audio id="player" playsinline preload="auto"></audio>
 
 <script>
@@ -451,6 +494,8 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
   const $ = (s) => document.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* ---------- persistence ---------- */
   const store = {
@@ -501,10 +546,12 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
     armed: store.get('armed', false),
     setlist: store.get('setlist', DEFAULT_SETLIST),
     next: store.get('next', 0),
-    snoozeUntil: store.get('snoozeUntil', null)
+    snoozeUntil: store.get('snoozeUntil', null),
+    omens: store.get('omens', []),
+    hourCaw: store.get('hourCaw', false)
   };
   const loaded = new Set();
-  function save() { for (const k of ['time', 'days', 'armed', 'setlist', 'next', 'snoozeUntil']) store.set(k, state[k]); }
+  function save() { for (const k of ['time', 'days', 'armed', 'setlist', 'next', 'snoozeUntil', 'omens', 'hourCaw']) store.set(k, state[k]); }
 
   /* ---------- clock face ---------- */
   function svg(tag, attrs, parent) {
@@ -514,96 +561,593 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
     return e;
   }
   const pt = (r, deg) => { const a = deg * Math.PI / 180; return [r * Math.sin(a), -r * Math.cos(a)]; };
+  const NUM_R = 130;
+
+  // Textures are painted once onto a canvas and dropped into the SVG as images, so the
+  // grain and stains cost nothing per frame.
+  function paintDial() {
+    const S = 688, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), k = S / 344, C = S / 2;
+    let gr = g.createRadialGradient(C, C * .82, 10, C, C, C);
+    gr.addColorStop(0, '#2c1416'); gr.addColorStop(.62, '#120809'); gr.addColorStop(1, '#030102');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    // grain
+    const img = g.getImageData(0, 0, S, S), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 22; d[i] += n; d[i + 1] += n * .7; d[i + 2] += n * .7; }
+    g.putImageData(img, 0, 0);
+    // scratches
+    g.lineCap = 'round';
+    for (let i = 0; i < 70; i++) {
+      const x = rand(0, S), y = rand(0, S), a = rand(0, Math.PI * 2), l = rand(10, 70);
+      g.strokeStyle = `rgba(230,200,190,${rand(.03, .09)})`; g.lineWidth = rand(.6, 1.4);
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + .3) * l * .5, y + Math.sin(a + .3) * l * .5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+    const blob = (x, y, r, a1, a2) => {
+      g.beginPath();
+      const n = 14;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n * Math.PI * 2, rr = r * rand(.75, 1.15);
+        const px = x + Math.cos(t) * rr, py = y + Math.sin(t) * rr;
+        i ? g.lineTo(px, py) : g.moveTo(px, py);
+      }
+      g.closePath();
+      const rg = g.createRadialGradient(x - r * .2, y - r * .2, 1, x, y, r * 1.1);
+      rg.addColorStop(0, `rgba(170,12,20,${a1})`); rg.addColorStop(.75, `rgba(110,4,10,${a1})`); rg.addColorStop(1, `rgba(40,0,3,${a2})`);
+      g.fillStyle = rg; g.fill();
+    };
+    const run = (x, y, len, w) => {
+      const lg = g.createLinearGradient(0, y, 0, y + len);
+      lg.addColorStop(0, 'rgba(120,6,12,.9)'); lg.addColorStop(1, 'rgba(160,12,20,.95)');
+      g.fillStyle = lg;
+      g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w * .6, y + len); g.arc(x, y + len, w * .9, Math.PI, 0, true); g.lineTo(x + w, y); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,190,190,.35)'; g.beginPath(); g.ellipse(x - w * .35, y + len - w * .2, w * .25, w * .45, 0, 0, Math.PI * 2); g.fill();
+    };
+    // spatter across the face
+    for (let i = 0; i < 26; i++) { const a = rand(0, Math.PI * 2), r = rand(20, 160) * k; blob(C + Math.cos(a) * r, C + Math.sin(a) * r, rand(2, 9) * k, rand(.35, .8), .5); }
+    // blood running down from under a few numerals
+    for (const i of [1, 2, 4, 5, 7, 10, 11]) {
+      const [x, y] = pt(NUM_R, i * 30);
+      run(C + (x + rand(-6, 6)) * k, C + (y + 12) * k, rand(14, 46) * k, rand(1.8, 3.2) * k);
+    }
+    // the pool gathered in the bottom of the dial
+    g.save();
+    g.beginPath(); g.arc(C, C, 171 * k, 0, Math.PI * 2); g.clip();
+    const py = C + 128 * k;
+    g.beginPath(); g.moveTo(0, py);
+    for (let x = 0; x <= S; x += 8) g.lineTo(x, py + Math.sin(x * .05) * 3 * k + (Math.abs(x - C) / C) ** 2 * 26 * k);
+    g.lineTo(S, S); g.lineTo(0, S); g.closePath();
+    gr = g.createLinearGradient(0, py, 0, S);
+    gr.addColorStop(0, '#b0101a'); gr.addColorStop(.25, '#7a060d'); gr.addColorStop(1, '#2a0103');
+    g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(255,150,150,.35)'; g.lineWidth = 1.5 * k;
+    g.beginPath(); for (let x = C - 90 * k; x <= C + 90 * k; x += 6) { const yy = py + Math.sin(x * .05) * 3 * k + (Math.abs(x - C) / C) ** 2 * 26 * k + 2 * k; x === C - 90 * k ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke();
+    g.restore();
+    // vignette
+    gr = g.createRadialGradient(C, C, C * .7, C, C, C);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.75)');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    return c.toDataURL('image/jpeg', .86);
+  }
+  function paintRim() {
+    const S = 744, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), C = S / 2, k = S / 372;
+    if (g.createConicGradient) {
+      const cg = g.createConicGradient(-Math.PI / 4, C, C);
+      [[0, '#c9c4bf'], [.08, '#5c5754'], [.2, '#211e1d'], [.34, '#8a8480'], [.45, '#2c2826'], [.58, '#121010'], [.7, '#6c6662'], [.82, '#1a1817'], [.93, '#a9a39e'], [1, '#c9c4bf']].forEach(([o, col]) => cg.addColorStop(o, col));
+      g.fillStyle = cg;
+    } else g.fillStyle = '#4a4542';
+    g.fillRect(0, 0, S, S);
+    const img = g.getImageData(0, 0, S, S), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 40; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+    g.putImageData(img, 0, 0);
+    // rust and old blood
+    for (let i = 0; i < 90; i++) {
+      const a = rand(0, Math.PI * 2), r = rand(176, 185) * k;
+      g.fillStyle = Math.random() < .5 ? `rgba(110,40,18,${rand(.2, .5)})` : `rgba(90,3,8,${rand(.3, .7)})`;
+      g.beginPath(); g.ellipse(C + Math.cos(a) * r, C + Math.sin(a) * r, rand(1, 5) * k, rand(1, 3) * k, a, 0, Math.PI * 2); g.fill();
+    }
+    return c.toDataURL('image/jpeg', .86);
+  }
+
   (function buildFace() {
+    $('#dial-tex').setAttribute('href', paintDial());
+    $('#rim-tex').setAttribute('href', paintRim());
     const spikes = $('#spikes');
     for (let i = 0; i < 24; i++) {
-      const a = i * 15, tip = i % 6 === 0 ? 210 : 199;
-      const [x1, y1] = pt(182, a - 4.2), [x2, y2] = pt(tip, a), [x3, y3] = pt(182, a + 4.2);
-      svg('path', { d: `M${x1} ${y1} L${x2} ${y2} L${x3} ${y3} Z`, fill: 'url(#iron)', stroke: '#000', 'stroke-width': 1 }, spikes);
+      const a = i * 15, tip = i % 6 === 0 ? 212 : 200;
+      const [x1, y1] = pt(183, a - 4.4), [x2, y2] = pt(tip, a), [x3, y3] = pt(183, a + 4.4), [xm, ym] = pt(186, a);
+      svg('path', { d: `M${x1} ${y1} L${x2} ${y2} L${xm} ${ym} Z`, fill: 'url(#spikeL)', stroke: '#000', 'stroke-width': .8 }, spikes);
+      svg('path', { d: `M${xm} ${ym} L${x2} ${y2} L${x3} ${y3} Z`, fill: 'url(#spikeR)', stroke: '#000', 'stroke-width': .8 }, spikes);
+    }
+    const rivets = $('#rivets');
+    for (let i = 0; i < 24; i++) {
+      const [x, y] = pt(180.5, i * 15 + 7.5);
+      svg('circle', { cx: x, cy: y, r: 2.6, fill: 'url(#rivet)', stroke: '#000', 'stroke-width': .5 }, rivets);
     }
     const ticks = $('#ticks');
     for (let i = 0; i < 60; i++) {
       const major = i % 5 === 0;
-      const [x1, y1] = pt(major ? 154 : 164, i * 6), [x2, y2] = pt(171, i * 6);
-      svg('line', { x1, y1, x2, y2, stroke: major ? '#d8141e' : '#e3d6bd', 'stroke-width': major ? 4 : 1.4, opacity: major ? 1 : .45, 'stroke-linecap': 'round' }, ticks);
+      const [x1, y1] = pt(major ? 152 : 162, i * 6), [x2, y2] = pt(169, i * 6);
+      if (major) svg('line', { x1, y1, x2, y2, stroke: '#2a0204', 'stroke-width': 6.5, 'stroke-linecap': 'round' }, ticks);
+      svg('line', { x1, y1, x2, y2, stroke: major ? '#d8141e' : '#e9dcc3', 'stroke-width': major ? 4 : 1.4, opacity: major ? 1 : .45, 'stroke-linecap': 'round' }, ticks);
     }
     const romans = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
     const nums = $('#numerals');
     romans.forEach((n, i) => {
-      const [x, y] = pt(130, i * 30);
-      const t = svg('text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: i === 0 ? '#ff2a33' : '#d8141e', stroke: '#1a0204', 'stroke-width': 1, 'paint-order': 'stroke', 'font-weight': 700, 'font-size': i === 0 ? 33 : 25, 'font-family': 'Cinzel, Trajan Pro, Georgia, serif' }, nums);
-      t.textContent = n;
+      const [x, y] = pt(NUM_R, i * 30);
+      const base = { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-weight': 700, 'font-size': i === 0 ? 34 : 25, 'font-family': 'Cinzel, Trajan Pro, Georgia, serif' };
+      svg('text', { ...base, y: y + 1.6, fill: '#000', opacity: .7 }, nums).textContent = n;
+      svg('text', { ...base, fill: i === 0 ? '#ff2a33' : '#d8141e', stroke: '#2a0204', 'stroke-width': 1, 'paint-order': 'stroke' }, nums).textContent = n;
     });
-    const drips = $('#rim-drips');
-    [[150, 46, 5], [166, 70, 7], [181, 38, 4.5], [196, 84, 6.5], [212, 52, 5]].forEach(([deg, len, w], i) => {
-      const [x, y] = pt(180, deg);
-      const g = svg('g', { class: 'rim-drip', style: `animation-delay:${-i * 1.7}s;animation-duration:${6 + i}s` }, drips);
-      svg('path', { d: `M${x - w} ${y - 8} L${x - w} ${y + len - w} Q${x - w} ${y + len + w * 1.6} ${x} ${y + len + w * 1.6} Q${x + w} ${y + len + w * 1.6} ${x + w} ${y + len - w} L${x + w} ${y - 8} Z`, fill: 'url(#bloodGrad)' }, g);
+    // blood running over the bottom of the rim
+    const rb = $('#rim-blood');
+    [[146, 30, 4], [163, 52, 6], [178, 26, 4.5], [192, 64, 6.5], [211, 38, 5]].forEach(([deg, len, w]) => {
+      const [x, y] = pt(176, deg);
+      svg('path', { d: `M${x - w} ${y - 6} L${x - w * .8} ${y + len - w} Q${x - w} ${y + len + w * 1.5} ${x} ${y + len + w * 1.5} Q${x + w} ${y + len + w * 1.5} ${x + w * .8} ${y + len - w} L${x + w} ${y - 6} Z`, fill: 'url(#rimBlood)' }, rb);
+      svg('ellipse', { cx: x - w * .35, cy: y + len, rx: w * .25, ry: w * .5, fill: '#ffc8c8', opacity: .45 }, rb);
     });
-    let d = 'M5 -10 L5 -128 L0 -156 L-5 -128';
-    for (let y = -122; y < -34; y += 8) d += ` L-5 ${y} L-9.5 ${y + 5}`;
-    d += ' L-5 -34 L-5 -10 Z';
-    $('#dagger').setAttribute('d', d);
+    // serrated dagger, split into a lit and a shaded half
+    let l = 'M0 -12 L-5 -10 L-5 -34';
+    for (let y = -34; y > -122; y -= 8) l += ` L-9.5 ${y - 3} L-5 ${y - 8}`;
+    l += ' L-5 -128 L0 -156 Z';
+    $('#dagger-l').setAttribute('d', l);
+    $('#dagger-r').setAttribute('d', 'M0 -12 L5 -10 L5 -128 L0 -156 Z');
+    $('#dagger-sh').setAttribute('d', l.replace(' Z', ' L5 -128 L5 -10 Z'));
   })();
 
-  /* ---------- blood band + drips ---------- */
-  (function buildGore() {
-    let d = 'M0 0 H100 V3';
-    for (let x = 100; x > 0; x -= 4) d += ` Q${x - 2} ${3 + Math.random() * 7} ${x - 4} ${2 + Math.random() * 3}`;
-    d += ' Z';
-    $('#band-path').setAttribute('d', d);
-    const gore = $('#gore');
-    const count = Math.max(6, Math.round(innerWidth / 70));
-    for (let i = 0; i < count; i++) {
-      const s = document.createElement('div');
-      s.className = 'drip';
-      const w = 3 + Math.random() * 5;
-      s.style.cssText = `left:${(i + .2 + Math.random() * .6) / count * 100}%;--w:${w}px;--h:${18 + Math.random() * 70}px;--d:${7 + Math.random() * 9}s;--delay:${-Math.random() * 12}s`;
-      s.appendChild(document.createElement('i'));
-      gore.appendChild(s);
+  /* ---------- hands ---------- */
+  const hands = { hour: $('#hand-hour'), min: $('#hand-min'), sec: $('#hand-sec') };
+  const shadows = { hour: $('#sh-hour'), min: $('#sh-min'), sec: $('#sh-sec') };
+  const angle = { hour: 0, min: 0, sec: 0 };
+  let lowPower = false, lastSecWhole = -1;
+  function drawHands() {
+    const n = new Date();
+    const s = n.getSeconds() + (reduceMotion || lowPower ? 0 : n.getMilliseconds() / 1000);
+    const m = n.getMinutes() + s / 60, h = (n.getHours() % 12) + m / 60;
+    angle.hour = h * 30; angle.min = m * 6; angle.sec = s * 6;
+    for (const k in hands) {
+      const v = angle[k].toFixed(2);
+      if (hands[k].__v === v) continue;
+      hands[k].__v = v;
+      hands[k].setAttribute('transform', `rotate(${v})`);
+      shadows[k].setAttribute('transform', `translate(3 5) rotate(${v})`);
     }
+    const whole = n.getSeconds();
+    if (whole !== lastSecWhole) { if (whole === 0 && lastSecWhole === 59) fx.spray('sec', 1); lastSecWhole = whole; }
+  }
+
+  /* ---------- blood engine ---------- */
+  const fx = (() => {
+    const cv = $('#fx'), ctx = cv.getContext('2d');
+    const sv = $('#stains'), sctx = sv.getContext('2d');
+    const clockEl = $('#clock');
+    let W = 0, H = 0, dpr = 1, density = 1, geom = null;
+    const G = 1700;
+    const drops = [], parts = [], ripples = [], crowns = [];
+    let rivs = [], handDrips = true;
+
+    // sprites
+    function sprite(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+    const DROP = sprite(64, 96, (g, w) => {
+      const r = 22, cx = w / 2, cy = 66;
+      g.beginPath(); g.moveTo(cx, cy - r * 2.7);
+      g.bezierCurveTo(cx + r * .35, cy - r * 1.6, cx + r, cy - r * .9, cx + r, cy);
+      g.arc(cx, cy, r, 0, Math.PI); g.bezierCurveTo(cx - r, cy - r * .9, cx - r * .35, cy - r * 1.6, cx, cy - r * 2.7); g.closePath();
+      const gr = g.createRadialGradient(cx - r * .3, cy - r * .1, 2, cx, cy, r * 1.3);
+      gr.addColorStop(0, '#ef2b35'); gr.addColorStop(.45, '#a80c16'); gr.addColorStop(.85, '#5a0309'); gr.addColorStop(1, '#2a0103');
+      g.fillStyle = gr; g.fill();
+      g.fillStyle = 'rgba(255,225,225,.8)'; g.beginPath(); g.ellipse(cx - r * .38, cy - r * .3, r * .16, r * .3, -.3, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,200,200,.25)'; g.beginPath(); g.ellipse(cx + r * .4, cy + r * .45, r * .2, r * .1, .4, 0, Math.PI * 2); g.fill();
+    });
+    const SPLATS = Array.from({ length: 7 }, () => sprite(128, 128, (g, w) => {
+      const C = w / 2, R = rand(16, 24);
+      const blob = (x, y, r, fill) => {
+        g.beginPath(); const n = 16;
+        for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, rr = r * rand(.7, 1.2); const px = x + Math.cos(t) * rr, py = y + Math.sin(t) * rr; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+        g.closePath(); g.fillStyle = fill; g.fill();
+      };
+      const rays = Math.floor(rand(5, 11));
+      for (let i = 0; i < rays; i++) {
+        const a = rand(0, Math.PI * 2), len = rand(R * .9, C - 6), w0 = rand(2, 5);
+        g.fillStyle = 'rgba(100,3,8,.9)';
+        g.beginPath(); g.moveTo(C + Math.cos(a + .5) * w0, C + Math.sin(a + .5) * w0);
+        g.lineTo(C + Math.cos(a) * len, C + Math.sin(a) * len); g.lineTo(C + Math.cos(a - .5) * w0, C + Math.sin(a - .5) * w0); g.fill();
+        g.beginPath(); g.arc(C + Math.cos(a) * len, C + Math.sin(a) * len, rand(1.5, 4), 0, Math.PI * 2); g.fill();
+      }
+      for (let i = 0; i < 12; i++) { const a = rand(0, Math.PI * 2), d = rand(R, C - 4); g.fillStyle = 'rgba(120,5,10,.85)'; g.beginPath(); g.arc(C + Math.cos(a) * d, C + Math.sin(a) * d, rand(.8, 3), 0, Math.PI * 2); g.fill(); }
+      blob(C, C, R, 'rgba(70,1,5,.95)');
+      blob(C - 1, C - 1, R * .82, 'rgba(140,8,15,.92)');
+      g.fillStyle = 'rgba(255,190,190,.22)'; g.beginPath(); g.ellipse(C - R * .3, C - R * .35, R * .3, R * .14, -.5, 0, Math.PI * 2); g.fill();
+    }));
+
+    function resize() {
+      dpr = Math.min(devicePixelRatio || 1, mode === 'night' ? 1.25 : 2);
+      W = innerWidth; H = innerHeight;
+      for (const c of [cv, sv]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.max(7, Math.round(W / 46 * density));
+      rivs = Array.from({ length: n }, (_, i) => newRiv((i + rand(.15, .85)) / n * W, true));
+      if (reduceMotion) frame(0);
+    }
+    function newRiv(x, scatter) {
+      const max = rand(18, 110) * (Math.random() < .15 ? 2.2 : 1);
+      return { x, w: rand(2.4, 5.5), len: scatter ? rand(0, max) : 2, max, v: rand(5, 16), phase: 'grow', hang: 0, swell: 0 };
+    }
+
+    // geometry of the clock on screen, in CSS pixels
+    function measure() {
+      const r = clockEl.getBoundingClientRect();
+      if (!r.width) { geom = null; return; }
+      const s = r.width / 430;
+      geom = { cx: r.left + 215 * s, cy: r.top + 215 * s, s, vis: r.bottom > -40 && r.top < H + 40 };
+    }
+    function tip(radius, deg) { const a = deg * Math.PI / 180; return [geom.cx + radius * geom.s * Math.sin(a), geom.cy - radius * geom.s * Math.cos(a)]; }
+
+    const bandY = (x, t) => 13 + Math.sin(x * .021 + t * .4) * 3 + Math.sin(x * .057 - t * .7) * 1.8 + Math.sin(x * .13 + t * .2) * 1.1;
+    const poolBase = () => mode ? 30 : 18;
+    function poolY(x, t) {
+      let y = poolBase() + Math.sin(x * .03 + t * .9) * 1.6 + Math.sin(x * .011 - t * .5) * 2.2;
+      for (const r of ripples) { const dx = x - r.x, age = t - r.t; y += r.a * Math.exp(-age * 2.2) * Math.cos(dx * .12 - age * 9) * Math.exp(-Math.abs(dx) / 70); }
+      return H - y;
+    }
+
+    // collision against the top of the clock, the inner ledge of the dial, and the pool
+    function hit(x, py, y, t) {
+      if (geom && geom.vis) {
+        const dx = x - geom.cx, R = 196 * geom.s, r2 = 171 * geom.s;
+        if (Math.abs(dx) < R) { const top = geom.cy - Math.sqrt(R * R - dx * dx); if (py < top && y >= top) return { y: top, k: 'clock' }; }
+        if (Math.abs(dx) < r2) {
+          const hh = Math.sqrt(r2 * r2 - dx * dx), bot = geom.cy + hh;
+          if (py > geom.cy - hh && py < bot && y >= bot) return { y: bot, k: 'ledge' };
+        }
+      }
+      const p = poolY(x, t); if (y >= p) return { y: p, k: 'pool' };
+      return null;
+    }
+
+    function stain(x, y, size) {
+      const sp = SPLATS[(Math.random() * SPLATS.length) | 0];
+      sctx.save(); sctx.translate(x, y); sctx.rotate(rand(0, Math.PI * 2));
+      sctx.globalAlpha = rand(.75, 1);
+      sctx.drawImage(sp, -size / 2, -size / 2, size, size);
+      sctx.restore();
+    }
+    function splash(x, y, r, k, t) {
+      const n = clamp(Math.round(3 + r * 2.6), 3, 16) * (mode === 'night' ? .5 : 1);
+      for (let i = 0; i < n && parts.length < 420; i++) {
+        const a = -Math.PI / 2 + rand(-1.25, 1.25), sp = rand(90, 330) * Math.sqrt(r / 3);
+        parts.push({ x, y: y - 1, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rand(.6, 1.6) * Math.sqrt(r / 2.5), floor: k === 'pool' ? null : y + rand(1, 14), k });
+      }
+      crowns.push({ x, y, r, t });
+      if (k === 'pool') ripples.push({ x, t, a: clamp(r * .9, 1, 5) });
+      else stain(x, y + 2, r * rand(6, 10));
+      if (ripples.length > 24) ripples.shift();
+    }
+    function addDrop(x, y, r, vx = 0, vy = 30) { if (drops.length < 90) drops.push({ x, y, r, vx, vy }); }
+
+    // pendant drops hanging off the blade tips and the bottom of the rim
+    const tips = [
+      { hand: 'hour', R: 106, g: 0, rate: .22, size: 1.15 },
+      { hand: 'min', R: 156, g: .5, rate: .32, size: 1 },
+      { hand: 'sec', R: 164, g: .2, rate: .5, size: .7 },
+      { deg: 158, R: 182, g: .3, rate: .18, size: 1 },
+      { deg: 176, R: 186, g: .7, rate: .26, size: 1.2 },
+      { deg: 194, R: 186, g: .1, rate: .2, size: 1.1 },
+      { deg: 212, R: 182, g: .5, rate: .15, size: .9 }
+    ];
+    function spray(handName, power) {
+      if (reduceMotion || !geom || !geom.vis) return;
+      const t = tips.find((p) => p.hand === handName); if (!t) return;
+      const deg = angle[handName], a = deg * Math.PI / 180;
+      const [x, y] = tip(t.R, deg);
+      const n = Math.round(14 * power);
+      for (let i = 0; i < n; i++) {
+        const sp = rand(180, 520) * power, spread = rand(-.35, .35);
+        const ux = Math.cos(a + spread), uy = Math.sin(a + spread);
+        addDrop(x, y, rand(.9, 2.6) * Math.max(geom.s, .6), ux * sp, uy * sp - rand(40, 160));
+      }
+    }
+
+    // ---------- flock ----------
+    const flock = { birds: [], t0: 0, active: false };
+    function summon(kind) {
+      if (reduceMotion) return;
+      const dir = Math.random() < .5 ? 1 : -1, scale = clamp(W / 420, .8, 1.6);
+      const birds = [];
+      const add = (type, n) => {
+        for (let i = 0; i < n; i++) {
+          const depth = rand(.45, 1);
+          birds.push({
+            type, depth, dir,
+            x: dir > 0 ? -rand(40, W * .9) : W + rand(40, W * .9),
+            y: H * rand(.1, .72), vy: 0,
+            v: (type === 'crow' ? rand(120, 190) : rand(150, 250)) * (.6 + depth * .5) * scale,
+            S: (type === 'crow' ? 44 : 30) * depth * scale,
+            ph: rand(0, 7), fr: type === 'crow' ? rand(7, 9) : rand(15, 19), wob: rand(0, 7)
+          });
+        }
+      };
+      if (kind === 'crows') add('crow', 9); else { add('crow', 6); add('bat', 11); }
+      birds.sort((a, b) => a.depth - b.depth);
+      flock.birds = birds; flock.active = true; flock.t0 = lastT || performance.now() / 1000;
+      document.body.classList.add('flock');
+    }
+    function drawBat(b, t) {
+      const L = Math.sin(b.ph), S = b.S;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.scale(S, S);
+      ctx.beginPath();
+      for (const sx of [1, -1]) {
+        const P = (x, y) => [x * sx, y];
+        const sh = P(.08, -.12), wr = P(.45, -.32 - .38 * L), tp = P(1, -.12 - .6 * L), f1 = P(.76, .12 - .4 * L), f2 = P(.52, .16 - .22 * L), hip = P(.1, .2);
+        ctx.moveTo(...sh);
+        ctx.quadraticCurveTo(...P(.25, -.3 - .25 * L), ...wr);
+        ctx.lineTo(...tp);
+        ctx.quadraticCurveTo(...P(.86, -.02 - .5 * L), ...f1);
+        ctx.quadraticCurveTo(...P(.63, .02 - .3 * L), ...f2);
+        ctx.quadraticCurveTo(...P(.3, .06 - .1 * L), ...hip);
+        ctx.closePath();
+      }
+      ctx.moveTo(.13, 0); ctx.ellipse(0, .02, .13, .28, 0, 0, Math.PI * 2);
+      ctx.moveTo(.1, -.3); ctx.arc(0, -.3, .1, 0, Math.PI * 2);
+      ctx.moveTo(-.09, -.34); ctx.lineTo(-.12, -.52); ctx.lineTo(-.02, -.38);
+      ctx.moveTo(.09, -.34); ctx.lineTo(.12, -.52); ctx.lineTo(.02, -.38);
+      ctx.restore();
+    }
+    function drawCrow(b) {
+      const L = .2 + Math.sin(b.ph) * .8, S = b.S;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.scale(S * b.dir, S); ctx.rotate(-.05 * Math.cos(b.ph));
+      ctx.beginPath();
+      // body, side on, beak forward
+      ctx.moveTo(.64, -.02);
+      ctx.quadraticCurveTo(.52, -.11, .4, -.14);
+      ctx.quadraticCurveTo(.2, -.13, 0, -.09);
+      ctx.quadraticCurveTo(-.2, -.06, -.34, -.05);
+      ctx.lineTo(-.64, -.11); ctx.lineTo(-.7, 0); ctx.lineTo(-.62, .08);
+      ctx.lineTo(-.32, .07);
+      ctx.quadraticCurveTo(0, .13, .28, .09);
+      ctx.quadraticCurveTo(.42, .05, .5, .0);
+      ctx.closePath();
+      // wings: far one a little behind, near one in front, with fingered primaries
+      const F = [[-.16, -.9], [-.2, -.8], [-.25, -.9], [-.28, -.77], [-.34, -.84], [-.36, -.7], [-.43, -.74], [-.43, -.6], [-.48, -.6]];
+      for (const [o, l] of [[.06, L * .85], [0, L]]) {
+        ctx.moveTo(.14 + o, -.08);
+        ctx.quadraticCurveTo(.12 + o, -.55 * l, -.14 + o, -.88 * l);
+        for (const [x, y] of F) ctx.lineTo(x + o, y * l);
+        ctx.quadraticCurveTo(-.32 + o, -.28 * l, -.14 + o, -.05);
+        ctx.closePath();
+      }
+      ctx.restore();
+    }
+    function drawFlock(t, dt) {
+      const age = t - flock.t0;
+      let alive = 0;
+      for (const b of flock.birds) {
+        b.ph += b.fr * dt; b.x += b.v * b.dir * dt;
+        if (b.type === 'bat') { b.wob += dt * rand(2, 5); b.y += Math.sin(b.wob) * 40 * dt + Math.sin(b.wob * 2.3) * 22 * dt; }
+        else b.y += Math.sin(b.ph * .5) * 6 * dt;
+        if ((b.dir > 0 && b.x < W + 80) || (b.dir < 0 && b.x > -80)) alive++;
+        b.type === 'bat' ? drawBat(b, t) : drawCrow(b);
+        // black silhouettes rim-lit by the blood moon
+        ctx.shadowColor = `rgba(230,40,50,${.55 + .4 * b.depth})`; ctx.shadowBlur = 4 + 6 * b.depth;
+        ctx.fillStyle = b.depth > .75 ? '#020001' : '#14070a'; ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      ctx.shadowColor = 'transparent';
+      if (!alive || age > 18) { flock.active = false; flock.birds = []; document.body.classList.remove('flock'); }
+    }
+
+    // ---------- drawing ----------
+    let lastT = 0, fadeAcc = 0;
+    function frame(now) {
+      const t = now / 1000, dt = lastT ? Math.min(.05, t - lastT) : .016;
+      lastT = t;
+      measure();
+      ctx.clearRect(0, 0, W, H);
+      if (!reduceMotion) step(t, dt);
+
+      // the band across the top
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      for (let x = 0; x <= W + 6; x += 6) ctx.lineTo(x, bandY(x, t));
+      ctx.lineTo(W, 0); ctx.closePath();
+      let gr = ctx.createLinearGradient(0, 0, 0, 20);
+      gr.addColorStop(0, '#2a0003'); gr.addColorStop(.6, '#8c0911'); gr.addColorStop(1, '#b8121c');
+      ctx.fillStyle = gr; ctx.fill();
+
+      // rivulets hanging from it
+      for (const r of rivs) {
+        const top = bandY(r.x, t) - 2, end = top + r.len, w = r.w, bulb = w * (.95 + r.swell * .6);
+        const lg = ctx.createLinearGradient(r.x - w, 0, r.x + w, 0);
+        lg.addColorStop(0, '#4a0207'); lg.addColorStop(.35, '#c01520'); lg.addColorStop(.6, '#9e0b12'); lg.addColorStop(1, '#3a0105');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(r.x - w * 1.8, top - 2);
+        ctx.quadraticCurveTo(r.x - w * .7, top + 4, r.x - w * .55, Math.max(top + 4, end - bulb));
+        ctx.arc(r.x, end, bulb, Math.PI, 0, true);
+        ctx.lineTo(r.x + w * .55, Math.max(top + 4, end - bulb));
+        ctx.quadraticCurveTo(r.x + w * .7, top + 4, r.x + w * 1.8, top - 2);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,200,200,.5)';
+        ctx.beginPath(); ctx.ellipse(r.x - bulb * .38, end - bulb * .2, bulb * .18, bulb * .34, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // gloss along the band edge
+      ctx.strokeStyle = 'rgba(255,140,140,.22)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); for (let x = 0; x <= W; x += 8) { const y = bandY(x, t) - 3; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+
+      // pendant drops on the clock
+      if (geom && geom.vis) {
+        for (const p of tips) {
+          if (p.hand && !handDrips) continue;
+          const deg = p.hand ? angle[p.hand] : p.deg;
+          const [x, y] = tip(p.R, deg);
+          const k = Math.max(geom.s, .55) * p.size, r = (1.1 + p.g * 2.6) * k, hang = (1.5 + p.g * 7) * k;
+          ctx.strokeStyle = '#8a0810'; ctx.lineWidth = Math.max(.8, r * .55); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + hang); ctx.stroke();
+          ctx.drawImage(DROP, x - r * 1.45, y + hang - r * 3, r * 2.9, r * 4.35);
+        }
+      }
+
+      // falling drops
+      for (const d of drops) {
+        const st = 1 + Math.min(Math.hypot(d.vx, d.vy) / 900, 1.3), w = d.r * 2.9 / Math.sqrt(st), h = d.r * 4.35 * st;
+        if (d.vx) { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(Math.atan2(d.vy, d.vx) - Math.PI / 2); ctx.drawImage(DROP, -w / 2, -h * .7, w, h); ctx.restore(); }
+        else ctx.drawImage(DROP, d.x - w / 2, d.y - h * .7, w, h);
+      }
+      // splash particles
+      ctx.fillStyle = '#b0101a';
+      ctx.beginPath();
+      for (const p of parts) { ctx.moveTo(p.x + p.r, p.y); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); }
+      ctx.fill();
+      // crowns: the brief ring a drop throws up on impact
+      for (let i = crowns.length - 1; i >= 0; i--) {
+        const c = crowns[i], age = t - c.t;
+        if (age > .18 || age < 0) { crowns.splice(i, 1); continue; }
+        const k = age / .18, rr = c.r * (2 + k * 4);
+        ctx.strokeStyle = `rgba(200,20,30,${.7 * (1 - k)})`; ctx.lineWidth = c.r * .6;
+        ctx.beginPath(); ctx.ellipse(c.x, c.y, rr, rr * .35, 0, Math.PI, 0); ctx.stroke();
+      }
+
+      // the pool at the bottom
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W + 6; x += 6) ctx.lineTo(x, poolY(x, t));
+      ctx.lineTo(W, H); ctx.closePath();
+      gr = ctx.createLinearGradient(0, H - poolBase() - 6, 0, H);
+      gr.addColorStop(0, '#b8121c'); gr.addColorStop(.25, '#7a060d'); gr.addColorStop(1, '#1e0002');
+      ctx.fillStyle = gr; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,160,160,.28)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); for (let x = 0; x <= W; x += 8) { const y = poolY(x, t) + 2; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+
+      if (flock.active) drawFlock(t, dt);
+
+      // stains dry and fade slowly
+      fadeAcc += dt;
+      if (fadeAcc > 3) {
+        fadeAcc = 0;
+        sctx.save(); sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalCompositeOperation = 'destination-out';
+        sctx.fillStyle = 'rgba(0,0,0,.06)'; sctx.fillRect(0, 0, sv.width, sv.height); sctx.restore();
+      }
+    }
+
+    function step(t, dt) {
+      // rivulets grow, swell, let go of a drop and pull back up
+      for (let i = 0; i < rivs.length; i++) {
+        const r = rivs[i];
+        if (r.phase === 'grow') {
+          r.len += r.v * (1 - r.len / (r.max * 1.6)) * dt * 2.2;
+          if (r.len >= r.max) { r.phase = 'hang'; r.hang = rand(.3, 1.4); }
+        } else if (r.phase === 'hang') {
+          r.swell = Math.min(1, r.swell + dt * 1.5); r.hang -= dt;
+          if (r.hang <= 0) {
+            addDrop(r.x, bandY(r.x, t) + r.len, r.w * (.9 + r.swell * .5));
+            r.swell = 0; r.phase = 'back';
+          }
+        } else {
+          r.len -= dt * 40;
+          if (r.len < r.max * .45) {
+            if (Math.random() < .25) rivs[i] = newRiv(clamp(r.x + rand(-20, 20), 4, W - 4), false);
+            else { r.phase = 'grow'; r.max = rand(18, 110) * (Math.random() < .15 ? 2.2 : 1); r.v = rand(5, 16); }
+          }
+        }
+      }
+      // pendant drops fill and fall
+      if (geom && geom.vis) {
+        const rateK = mode === 'night' ? .5 : 1;
+        for (const p of tips) {
+          if (p.hand && !handDrips) continue;
+          p.g += p.rate * dt * rateK * rand(.6, 1.4);
+          if (p.g >= 1) {
+            const deg = p.hand ? angle[p.hand] : p.deg;
+            const [x, y] = tip(p.R, deg);
+            const k = Math.max(geom.s, .55) * p.size;
+            addDrop(x, y + 8.5 * k, 3.7 * k * .8, 0, 20);
+            p.g = 0; p.rate = rand(.15, .55) * (p.hand === 'sec' ? 1.4 : 1);
+          }
+        }
+      }
+      // drops fall
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i], py = d.y;
+        d.vy += G * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= .995;
+        const h = hit(d.x, py, d.y, t);
+        if (h) { splash(d.x, h.y, d.r, h.k, t); drops.splice(i, 1); }
+        else if (d.y > H + 40 || d.x < -40 || d.x > W + 40) drops.splice(i, 1);
+      }
+      // splash particles land
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.vy += G * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        const floor = p.floor == null ? poolY(p.x, t) : p.floor;
+        if (p.vy > 0 && p.y >= floor) {
+          if (p.k !== 'pool' && Math.random() < .5) stain(p.x, p.y, p.r * rand(4, 7));
+          parts.splice(i, 1);
+        } else if (p.y > H + 20) parts.splice(i, 1);
+      }
+    }
+
+    // stains belong to the page, so they scroll with it
+    let lastScroll = 0;
+    $('#scroller').addEventListener('scroll', (e) => {
+      const y = e.target.scrollTop, dy = y - lastScroll; lastScroll = y;
+      if (!dy) return;
+      sctx.save(); sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalCompositeOperation = 'copy';
+      sctx.drawImage(sv, 0, -dy * dpr); sctx.restore();
+    }, { passive: true });
+
+    return {
+      resize, frame, spray, summon,
+      setDensity(v) { density = v; resize(); },
+      setHandDrips(v) { handDrips = v; },
+      get flockActive() { return flock.active; },
+      sprayAll() { spray('hour', 1.4); spray('min', 1.4); spray('sec', 1.4); }
+    };
   })();
 
   /* ---------- time display ---------- */
-  const hHour = $('#hand-hour'), hMin = $('#hand-min'), hSec = $('#hand-sec');
   const fmt12 = (d) => { let h = d.getHours() % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const ampm = (d) => d.getHours() < 12 ? 'AM' : 'PM';
-  function drawHands() {
-    const n = new Date();
-    const s = n.getSeconds() + (reduceMotion ? 0 : n.getMilliseconds() / 1000);
-    const m = n.getMinutes() + s / 60, h = (n.getHours() % 12) + m / 60;
-    hHour.setAttribute('transform', `rotate(${h * 30})`);
-    hMin.setAttribute('transform', `rotate(${m * 6})`);
-    hSec.setAttribute('transform', `rotate(${s * 6})`);
-  }
-  // Smooth sweep while you're using the page; nightstand mode drops to one tick a second to save battery.
-  let lowPower = false, rafId = 0;
-  function loop() { drawHands(); rafId = requestAnimationFrame(loop); }
-  function setLowPower(on) {
-    lowPower = on;
-    cancelAnimationFrame(rafId);
-    document.body.classList.toggle('lowpower', on);
-    if (!on && !reduceMotion) loop();
-    drawHands();
-  }
-  if (!reduceMotion) loop();
-  drawHands();
+  const fmtHM = (hm) => { const [h, m] = hm.split(':').map(Number); const d = new Date(); d.setHours(h, m); return `${fmt12(d)} ${ampm(d)}`; };
 
-  function nextAlarm(from) {
-    if (!state.days.some(Boolean)) return null;
-    const [h, m] = state.time.split(':').map(Number);
+  // one loop drives the hands and the blood: 60fps while you're setting things up,
+  // 30 in daytime display, 12 on the nightstand (30 while bats fly or the alarm rings)
+  let mode = null, rafId = 0, lastFrame = 0, ringing = false;
+  function targetFps() {
+    if (mode === 'night') return fx.flockActive || ringing ? 30 : 12;
+    if (mode === 'day') return 30;
+    return 60;
+  }
+  function loop(now) {
+    rafId = requestAnimationFrame(loop);
+    if (now - lastFrame < 1000 / targetFps() - 2) return;
+    lastFrame = now;
+    drawHands();
+    fx.frame(now);
+  }
+  function startLoop() { cancelAnimationFrame(rafId); if (!reduceMotion) rafId = requestAnimationFrame(loop); }
+
+  function nextAt(hm, days, from) {
+    if (!days.some(Boolean)) return null;
+    const [h, m] = hm.split(':').map(Number);
     for (let i = 0; i < 8; i++) {
       const d = new Date(from); d.setDate(d.getDate() + i); d.setHours(h, m, 0, 0);
-      if (d > from && state.days[d.getDay()]) return d;
+      if (d > from && days[d.getDay()]) return d;
     }
     return null;
   }
+  const nextAlarm = (from) => nextAt(state.time, state.days, from);
   function untilText(ms) {
     const mins = Math.max(0, Math.ceil(ms / 60000)), h = Math.floor(mins / 60), m = mins % 60;
     return h ? `${h}h ${m}m` : `${m}m`;
   }
   const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function nextOmen(from) {
+    let best = null;
+    for (const o of state.omens) {
+      if (!o.on) continue;
+      const t = nextAt(o.time, o.days, from);
+      if (t && (!best || t < best.t)) best = { t, o };
+    }
+    return best;
+  }
   function updateReadout() {
     const n = new Date();
     $('#digital').innerHTML = `${fmt12(n)}<small>${ampm(n)}</small>`;
@@ -621,6 +1165,14 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
       pill.className = 'pill'; pill.textContent = 'Off';
       txt.textContent = 'No alarm armed';
     }
+    const line = $('#omen-line'), nx = nextOmen(n);
+    line.hidden = !nx;
+    if (nx) {
+      const same = nx.t.toDateString() === n.toDateString();
+      line.innerHTML = `Next omen <b></b> · `;
+      line.querySelector('b').textContent = `${same ? '' : DAY[nx.t.getDay()].slice(0, 3) + ' '}${fmt12(nx.t)} ${ampm(nx.t)}`;
+      line.append(nx.o.label || 'Crow call');
+    }
   }
 
   /* ---------- alarm settings UI ---------- */
@@ -636,14 +1188,17 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
     if (!state.armed) state.snoozeUntil = null;
     save(); renderArm(); updateReadout();
   });
-  const daysEl = $('#days');
-  ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((l, i) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = l; b.setAttribute('aria-label', DAY[i]);
-    b.setAttribute('aria-pressed', String(!!state.days[i]));
-    b.addEventListener('click', () => { state.days[i] = !state.days[i]; b.setAttribute('aria-pressed', String(state.days[i])); save(); updateReadout(); });
-    daysEl.appendChild(b);
-  });
+  function dayButtons(el, days, onChange) {
+    el.innerHTML = '';
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((l, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = l; b.setAttribute('aria-label', DAY[i]);
+      b.setAttribute('aria-pressed', String(!!days[i]));
+      b.addEventListener('click', () => { days[i] = !days[i]; b.setAttribute('aria-pressed', String(days[i])); onChange(); });
+      el.appendChild(b);
+    });
+  }
+  dayButtons($('#days'), state.days, () => { save(); updateReadout(); });
   renderArm();
 
   /* ---------- setlist ---------- */
@@ -677,14 +1232,14 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
       li.innerHTML = `<span class="num">${idx + 1}</span><div class="meta"><b></b><span></span></div><div class="chips"></div>
         <div class="ops"><div class="left"><label class="icon-btn btn small">${has ? 'Replace' : 'Load'}<input type="file" class="vh"></label>
         ${has ? '<button type="button" class="icon-btn" data-act="next">Play next</button>' : ''}</div>
-        <div class="right"><button type="button" class="icon-btn" data-act="del" aria-label="Remove ${s.title.replace(/"/g, '')}">Remove</button></div></div>`;
+        <div class="right"><button type="button" class="icon-btn" data-act="del">Remove</button></div></div>`;
       li.querySelector('.meta b').textContent = s.title;
       li.querySelector('.meta span').textContent = s.band;
-      const chips = li.querySelector('.chips');
+      li.querySelector('[data-act="del"]').setAttribute('aria-label', `Remove ${s.title}`);
       const c = document.createElement('span');
       c.className = 'chip' + (idx === nx ? ' next' : has ? ' ok' : '');
       c.textContent = idx === nx ? 'Next up' : has ? 'Loaded' : 'No file';
-      chips.appendChild(c);
+      li.querySelector('.chips').appendChild(c);
       li.querySelector('input').addEventListener('change', async (e) => {
         const f = e.target.files[0]; e.target.value = ''; if (!f) return;
         if (!(await playable(f))) { toast(notSong(f)); return; }
@@ -759,6 +1314,58 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
     audio.play().then(() => { if (audio.src === silentURL) audio.pause(); }).catch(() => { unlocked = false; });
   }, { capture: true });
 
+  function noiseBuffer(c, secs) {
+    const b = c.createBuffer(1, Math.ceil(c.sampleRate * secs), c.sampleRate);
+    const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+
+  // A crow's caw: a harsh, buzzy sawtooth that rises then sags, pushed through
+  // throat-like formant filters with a rattle of noise and a short echo.
+  function cawSeries(count = 3) {
+    const c = ensureCtx(); if (!c) return;
+    const out = c.createGain(); out.gain.value = .9;
+    const echo = c.createDelay(); echo.delayTime.value = .19;
+    const fb = c.createGain(); fb.gain.value = .22;
+    const elp = c.createBiquadFilter(); elp.type = 'lowpass'; elp.frequency.value = 2200;
+    out.connect(c.destination); out.connect(echo); echo.connect(elp); elp.connect(fb); fb.connect(echo); fb.connect(c.destination);
+    const noise = noiseBuffer(c, .6);
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 5); }
+    let t = c.currentTime + .05;
+    for (let n = 0; n < count; n++) {
+      const dur = rand(.3, .4), f0 = rand(500, 580) * (n === count - 1 ? .94 : 1);
+      const o = c.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0 * .82, t);
+      o.frequency.linearRampToValueAtTime(f0 * 1.14, t + dur * .22);
+      o.frequency.linearRampToValueAtTime(f0 * .78, t + dur);
+      const o2 = c.createOscillator(); o2.type = 'square'; o2.frequency.setValueAtTime(f0 * .5, t); o2.frequency.linearRampToValueAtTime(f0 * .4, t + dur);
+      const o2g = c.createGain(); o2g.gain.value = .25;
+      const ws = c.createWaveShaper(); ws.curve = curve;
+      const rough = c.createGain(); rough.gain.value = .65;
+      const lfo = c.createOscillator(); lfo.frequency.value = rand(62, 84);
+      const lg = c.createGain(); lg.gain.value = .35;
+      lfo.connect(lg); lg.connect(rough.gain);
+      const ns = c.createBufferSource(); ns.buffer = noise;
+      const nbp = c.createBiquadFilter(); nbp.type = 'bandpass'; nbp.frequency.value = 1600; nbp.Q.value = .9;
+      const ng = c.createGain(); ng.gain.value = .5;
+      o.connect(ws); o2.connect(o2g); o2g.connect(ws); ws.connect(rough);
+      ns.connect(nbp); nbp.connect(ng); ng.connect(rough);
+      const env = c.createGain();
+      env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + .025);
+      env.gain.linearRampToValueAtTime(.75, t + dur * .6); env.gain.linearRampToValueAtTime(0, t + dur);
+      [[1150, 5, .9], [2350, 6, .55], [700, 3, .4]].forEach(([f, q, a]) => {
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * rand(.95, 1.05); bp.Q.value = q;
+        const g = c.createGain(); g.gain.value = a * 2.2;
+        rough.connect(bp); bp.connect(g); g.connect(env);
+      });
+      env.connect(out);
+      for (const s of [o, o2, lfo, ns]) { s.start(t); s.stop(t + dur + .05); }
+      t += dur + rand(.16, .26);
+    }
+    setTimeout(() => { try { out.disconnect(); fb.disconnect(); } catch {} }, (t - c.currentTime + 2) * 1000);
+  }
+
   let riff = null;
   function startRiff() {
     const c = ensureCtx(); if (!c) return;
@@ -772,8 +1379,7 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
     const cab = c.createBiquadFilter(); cab.type = 'lowpass'; cab.frequency.value = 3600;
     const amp = c.createGain(); amp.gain.value = .32;
     drive.connect(hp); hp.connect(cab); cab.connect(amp); amp.connect(out);
-    const noise = c.createBuffer(1, c.sampleRate * .3, c.sampleRate);
-    const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const noise = noiseBuffer(c, .3);
     const NOTE = { E: 82.41, F: 87.31, G: 98.0, B: 116.54 };
     const pat = 'ee-ee-ef' + 'ee-ee-B-' + 'ee-ee-ef' + 'G-F-E-B-';
     const step = 60 / 184 / 4;
@@ -826,7 +1432,7 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
   }
 
   /* ---------- ringing ---------- */
-  let ringing = false, vibTimer = null, rampTimer = null, songURL = null;
+  let vibTimer = null, rampTimer = null, songURL = null;
   async function pickTrack() {
     const L = state.setlist;
     for (let i = 0; i < L.length; i++) {
@@ -873,6 +1479,7 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
     $('#ring').hidden = false; $('#snooze').focus({ preventScroll: true });
     if (navigator.vibrate) { navigator.vibrate([600, 300, 600]); vibTimer = setInterval(() => navigator.vibrate([600, 300, 600]), 2000); }
     requestWakeLock();
+    fx.summon('mixed');
     await playNext();
   }
   function endRing() {
@@ -900,25 +1507,85 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
 
   $('#test-btn').addEventListener('click', () => { ensureCtx(); fire(); });
 
-  /* ---------- alarm check ---------- */
-  let lastCheck = Date.now();
-  function checkAlarm() {
-    const now = Date.now();
+  /* ---------- crow omens ---------- */
+  function renderOmens() {
+    const ul = $('#omens'); ul.innerHTML = '';
+    const sorted = [...state.omens].sort((a, b) => a.time.localeCompare(b.time));
+    for (const o of sorted) {
+      const li = document.createElement('li');
+      li.className = 'omen' + (o.on ? '' : ' off');
+      li.innerHTML = `<div class="top"><span class="when"></span><span class="what"></span></div>
+        <div class="days mini" role="group"></div>
+        <div class="ops"><button type="button" class="icon-btn" data-act="on"></button><button type="button" class="icon-btn" data-act="del">Remove</button></div>`;
+      li.querySelector('.when').textContent = fmtHM(o.time);
+      li.querySelector('.what').textContent = o.label || 'Crow call';
+      li.querySelector('.days').setAttribute('aria-label', `Days for ${o.label || 'this omen'}`);
+      dayButtons(li.querySelector('.days'), o.days, () => { save(); updateReadout(); });
+      const on = li.querySelector('[data-act="on"]');
+      on.textContent = o.on ? 'On' : 'Off'; on.setAttribute('aria-pressed', String(o.on));
+      on.addEventListener('click', () => { o.on = !o.on; save(); renderOmens(); updateReadout(); });
+      li.querySelector('[data-act="del"]').addEventListener('click', () => { state.omens = state.omens.filter((x) => x !== o); save(); renderOmens(); updateReadout(); });
+      ul.appendChild(li);
+    }
+  }
+  $('#omen-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const time = $('#omen-time').value; if (!time) return;
+    state.omens.push({ id: 'o' + Date.now().toString(36), time, label: $('#omen-label').value.trim(), days: [true, true, true, true, true, true, true], on: true });
+    $('#omen-label').value = '';
+    save(); renderOmens(); updateReadout();
+  });
+  let bannerTimer = null;
+  function fireOmen(o) {
+    cawSeries(3);
+    fx.summon('crows');
+    const n = new Date();
+    $('#ob-kick').textContent = `The crow calls · ${fmt12(n)} ${ampm(n)}`;
+    $('#ob-label').textContent = o.label || 'Crow call';
+    $('#omen-banner').hidden = false;
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => { $('#omen-banner').hidden = true; }, 3 * 60000);
+  }
+  $('#ob-dismiss').addEventListener('click', () => { $('#omen-banner').hidden = true; clearTimeout(bannerTimer); });
+  $('#caw-test').addEventListener('click', () => { ensureCtx(); cawSeries(3); });
+  $('#flock-test').addEventListener('click', () => { fx.summon('mixed'); fx.sprayAll(); if (state.hourCaw) { ensureCtx(); cawSeries(2); } });
+  const hourCaw = $('#hour-caw');
+  hourCaw.checked = state.hourCaw;
+  hourCaw.addEventListener('change', () => { state.hourCaw = hourCaw.checked; save(); });
+
+  /* ---------- the clock's heartbeat ---------- */
+  let lastCheck = Date.now(), lastFlockKey = '';
+  function checkAll() {
+    const now = Date.now(), from = new Date(lastCheck);
     if (!ringing) {
       if (state.snoozeUntil && now >= state.snoozeUntil) {
         state.snoozeUntil = null; save();
         fire();
       } else if (state.armed && !state.snoozeUntil) {
-        const t = nextAlarm(new Date(lastCheck));
+        const t = nextAlarm(from);
         if (t && t.getTime() <= now && now - t.getTime() < 15 * 60000) fire();
+      }
+    }
+    for (const o of state.omens) {
+      if (!o.on) continue;
+      const t = nextAt(o.time, o.days, from);
+      if (t && t.getTime() <= now && now - t.getTime() < 15 * 60000) fireOmen(o);
+    }
+    // bats and crows on the hour
+    const n = new Date(now);
+    if (n.getMinutes() === 0 && n.getSeconds() < 30) {
+      const key = n.toDateString() + n.getHours();
+      if (key !== lastFlockKey) {
+        lastFlockKey = key;
+        if (!ringing) { fx.summon('mixed'); fx.sprayAll(); if (state.hourCaw) cawSeries(2); }
       }
     }
     lastCheck = now;
   }
-  setInterval(() => { checkAlarm(); updateReadout(); if (lowPower || reduceMotion) drawHands(); }, 1000);
+  setInterval(() => { checkAll(); updateReadout(); if (reduceMotion) drawHands(); }, 1000);
 
-  /* ---------- nightstand / wake lock ---------- */
-  let lock = null, night = false;
+  /* ---------- display modes / wake lock ---------- */
+  let lock = null;
   async function requestWakeLock() {
     try {
       if ('wakeLock' in navigator && document.visibilityState === 'visible' && !lock) {
@@ -930,29 +1597,45 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
   }
   function updateLockNote() {
     const n = $('#lock-note');
-    if (!night) { n.hidden = true; return; }
+    if (!mode) { n.hidden = true; return; }
     n.hidden = false;
     n.textContent = lock ? 'Screen will stay awake. Keep the phone plugged in.' : 'This browser may let the screen sleep. Plug in and raise your screen timeout.';
   }
-  $('#night-btn').addEventListener('click', () => {
-    night = true; document.body.classList.add('night'); setLowPower(true);
-    if (!state.armed) { state.armed = true; save(); renderArm(); }
+  function enterMode(m) {
+    mode = m;
+    document.body.classList.add('display');
+    document.body.classList.toggle('night', m === 'night');
+    lowPower = m === 'night';
+    fx.setDensity(m === 'night' ? .5 : 1.25);
+    if (m === 'night' && !state.armed) { state.armed = true; save(); renderArm(); }
+    $('#display-exit').textContent = m === 'night' ? 'Exit nightstand' : 'Exit display';
     requestWakeLock();
     try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch {}
-    updateReadout(); $('#scroller').scrollTop = 0;
-  });
-  $('#night-exit').addEventListener('click', () => {
-    night = false; document.body.classList.remove('night'); setLowPower(false);
+    $('#scroller').scrollTop = 0;
+    updateReadout(); drawHands();
+  }
+  function exitMode() {
+    mode = null; lowPower = false;
+    document.body.classList.remove('display', 'night');
+    fx.setDensity(1);
     if (lock) { lock.release().catch(() => {}); lock = null; }
     try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch {}
-    updateLockNote();
-  });
+    updateLockNote(); drawHands();
+  }
+  $('#day-btn').addEventListener('click', () => enterMode('day'));
+  $('#night-btn').addEventListener('click', () => enterMode('night'));
+  $('#display-exit').addEventListener('click', exitMode);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { if (night || ringing) requestWakeLock(); checkAlarm(); updateReadout(); }
+    if (document.visibilityState === 'visible') { if (mode || ringing) requestWakeLock(); checkAll(); updateReadout(); }
   });
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fx.resize, 150); });
 
   /* ---------- boot ---------- */
-  updateReadout(); renderSetlist();
+  fx.resize();
+  drawHands();
+  startLoop();
+  updateReadout(); renderSetlist(); renderOmens();
   files.keys().then(async (keys) => {
     for (const k of keys) if (state.setlist.some((s) => s.id === k)) loaded.add(k);
     renderSetlist();
@@ -961,6 +1644,7 @@ body.lowpower::after { content: ""; position: fixed; inset: 0; z-index: 35; poin
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
   }
+  window.__metal = { fx, fire, fireOmen, cawSeries, enterMode, exitMode };
 })();
 </script>
 </body><!--shell-->

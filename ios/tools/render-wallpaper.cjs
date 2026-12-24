@@ -8,16 +8,18 @@ const fonts = path.join(root, 'ios/MetalAlarm/Resources/Fonts');
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 });
+  await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   await p.goto('file://' + path.join(root, 'index.html'));
   await p.addStyleTag({ content: `
-    @font-face { font-family: Cinzel; font-weight: 700; src: url("file://${fonts}/Cinzel.ttf"); }
-    header, .readout, .actions, .panel, #night-exit, .lock-note, #hand-hour, #hand-min, #hand-sec { display: none !important; }
+    @font-face { font-family: Cinzel; font-weight: 500 900; src: url("file://${fonts}/Cinzel.ttf"); }
+    header, .readout, .actions, .panel, #display-exit, .lock-note,
+    #hand-hour, #hand-min, #hand-sec, #sh-hour, #sh-min, #sh-sec { display: none !important; }
     .wrap { padding-block: 0 !important; height: 100%; justify-content: flex-start; }
-    .stage { margin-top: 340px !important; width: 100% !important; }
-    .drip, .drip i { animation-play-state: paused !important; }
+    .stage { margin-top: 330px !important; width: 100% !important; }
   `});
-  await p.evaluate(() => document.fonts.load('700 20px Cinzel'));
-  await p.waitForTimeout(900);
+  await p.evaluate(() => { window.__metal.fx.setHandDrips(false); window.__metal.fx.resize(); return document.fonts.load('700 20px Cinzel'); });
+  // let the blood run for a while so the stains build up
+  await p.waitForTimeout(9000);
   await p.screenshot({ path: process.argv[2] || 'wallpaper.png' });
   await b.close();
 })();

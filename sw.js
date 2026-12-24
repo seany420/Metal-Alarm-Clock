@@ -1,5 +1,5 @@
 // Caches the app shell so the clock opens even with no signal.
-const CACHE = 'metal-alarm-v1';
+const CACHE = 'metal-alarm-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
