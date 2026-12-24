@@ -6,40 +6,35 @@ struct RootView: View {
     @EnvironmentObject var engine: AlarmEngine
     @State private var sheet: Sheet?
     @State private var testNote = ""
-    @AppStorage("keepScreenOn") private var keepScreenOn = false
+    @State private var mode: DisplayMode?
+    @ObservedObject private var omens = OmenCenter.shared
 
     enum Sheet: String, Identifiable {
-        case alarm, setlist, backdrop
+        case alarm, omens, setlist, backdrop
         var id: String { rawValue }
     }
 
     var body: some View {
         ZStack {
             Backdrop(image: store.wallpaper)
-            ScrollView {
-                VStack(spacing: 22) {
-                    header
-                    ClockStage().frame(maxWidth: 520)
-                    Readout()
-                    warnings
-                    menu
-                    extras
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 36)
-                .padding(.bottom, 60)
+            BloodMoon()
+            if let mode {
+                DisplayScreen(mode: mode) { exit() }
+            } else {
+                main
             }
-            .scrollIndicators(.hidden)
-            BloodBand().ignoresSafeArea()
             if engine.ringing {
                 RingView().transition(.opacity)
             }
+            BloodFXView(mode: mode, ringing: engine.ringing)
+            OmenBanner().animation(.spring, value: omens.showing?.at)
         }
         .foregroundStyle(Theme.bone)
         .sheet(item: $sheet) { s in
             Group {
                 switch s {
                 case .alarm: AlarmSheet()
+                case .omens: OmensSheet()
                 case .setlist: SetlistSheet()
                 case .backdrop: BackdropSheet()
                 }
@@ -49,11 +44,44 @@ struct RootView: View {
             .preferredColorScheme(.dark)
         }
         .onChange(of: engine.ringing) { _, ringing in
-            if ringing { sheet = nil }
+            if ringing { sheet = nil; FX.shared.summon() }
         }
-        .onChange(of: keepScreenOn, initial: true) { _, on in
-            UIApplication.shared.isIdleTimerDisabled = on
+        .onChange(of: mode, initial: true) { _, m in
+            UIApplication.shared.isIdleTimerDisabled = m != nil
+            FX.shared.mode = m
+            FX.shared.setDensity(m == .night ? 0.5 : m == .day ? 1.25 : 1)
         }
+    }
+
+    private func enter(_ m: DisplayMode) {
+        if m == .night && !store.settings.armed {
+            store.settings.armed = true
+            engine.settingsChanged()
+        }
+        withAnimation(.easeInOut(duration: 0.4)) { mode = m }
+    }
+
+    private func exit() { withAnimation(.easeInOut(duration: 0.4)) { mode = nil } }
+
+    private var main: some View {
+            ScrollView {
+                VStack(spacing: 22) {
+                    header
+                    ClockStage().frame(maxWidth: 520)
+                    Readout()
+                    HStack(spacing: 10) {
+                        Button("Daytime display") { enter(.day) }.buttonStyle(BloodButtonStyle(primary: true))
+                        Button("Nightstand") { enter(.night) }.buttonStyle(BloodButtonStyle(primary: true))
+                    }
+                    warnings
+                    menu
+                    extras
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 40)
+                .padding(.bottom, 70)
+            }
+            .scrollIndicators(.hidden)
     }
 
     private var header: some View {
@@ -63,8 +91,8 @@ struct RootView: View {
                 .shadow(color: Theme.bloodHi.opacity(0.35), radius: 12)
             Spacer()
             Text("WAKE UP SCREAMING")
-                .font(Theme.semi(14))
-                .tracking(2)
+                .font(Theme.title(12))
+                .tracking(3)
                 .foregroundStyle(Theme.ash)
         }
     }
@@ -88,6 +116,7 @@ struct RootView: View {
     private var menu: some View {
         VStack(spacing: 10) {
             MenuRow(title: "The Summoning", detail: alarmSummary) { sheet = .alarm }
+            MenuRow(title: "Crow Omens", detail: omenSummary) { sheet = .omens }
             MenuRow(title: "The Setlist", detail: "\(store.loadedCount) of \(store.setlist.count) songs loaded") { sheet = .setlist }
             MenuRow(title: "The Backdrop", detail: store.wallpaper == nil ? "No picture yet" : "Picture set") { sheet = .backdrop }
         }
@@ -95,13 +124,8 @@ struct RootView: View {
 
     private var extras: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Toggle(isOn: $keepScreenOn) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Keep the clock on screen").font(Theme.semi(20))
-                    Text("For the nightstand. The alarm rings either way.").font(Theme.body(17)).foregroundStyle(Theme.ash)
-                }
-            }
-            .tint(Theme.blood)
+            Text("Daytime display keeps the full show on screen. Nightstand dims it, slows the blood and arms your alarm. The alarm and omens go off either way, even locked.")
+                .font(Theme.body(18)).foregroundStyle(Theme.ash)
             HStack(spacing: 10) {
                 Button("Test alarm") { engine.fire() }
                     .buttonStyle(BloodButtonStyle(primary: true))
@@ -120,6 +144,13 @@ struct RootView: View {
         .padding(16)
         .background(Theme.crypt.opacity(0.92), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line, lineWidth: 1))
+    }
+
+    private var omenSummary: String {
+        let on = store.omens.filter(\.on).count
+        guard on > 0 else { return store.omens.isEmpty ? "No reminders yet" : "All off" }
+        if let n = store.nextOmen(after: Date()) { return "\(on) on · next \(clockTime(n.date)) \(amPM(n.date)) \(n.omen.title)" }
+        return "\(on) on"
     }
 
     private var alarmSummary: String {
@@ -147,7 +178,7 @@ struct MenuRow: View {
         Button(action: action) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(Theme.display(28)).foregroundStyle(Theme.bone)
+                    Text(title.uppercased()).font(Theme.title(20)).tracking(2).foregroundStyle(Theme.bone)
                     Text(detail).font(Theme.body(18)).foregroundStyle(Theme.ash)
                 }
                 Spacer()
@@ -171,5 +202,35 @@ struct Note: View {
             .padding(14)
             .background(Theme.bloodDark, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.bloodHi, lineWidth: 1))
+    }
+}
+
+/// Phone-as-clock screen: just the clock and the readout, screen kept awake.
+/// Nightstand dims everything and ticks the hands once a second.
+struct DisplayScreen: View {
+    let mode: DisplayMode
+    let exit: () -> Void
+
+    var body: some View {
+        ZStack {
+            VStack(spacing: 24) {
+                Spacer(minLength: 40)
+                ClockStage(lowPower: mode == .night).frame(maxWidth: 580)
+                Readout()
+                Spacer(minLength: 60)
+            }
+            .padding(.horizontal, 16)
+            if mode == .night {
+                Color.black.opacity(0.5).ignoresSafeArea().allowsHitTesting(false)
+            }
+            Button(mode == .night ? "Exit nightstand" : "Exit display", action: exit)
+                .buttonStyle(BloodButtonStyle())
+                .opacity(0.6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.trailing, 16)
+                .padding(.bottom, 48)
+        }
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
     }
 }

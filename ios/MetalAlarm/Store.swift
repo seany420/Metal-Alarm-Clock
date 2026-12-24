@@ -23,6 +23,7 @@ private struct Persisted: Codable {
     var setlist: [Track]
     var next: Int
     var snoozeUntil: Date?
+    var omens: [Omen]?
 }
 
 final class Store: ObservableObject {
@@ -44,6 +45,7 @@ final class Store: ObservableObject {
     @Published var setlist: [Track] = Store.defaultSetlist { didSet { save() } }
     @Published var next = 0 { didSet { save() } }
     @Published var snoozeUntil: Date? { didSet { save() } }
+    @Published var omens: [Omen] = [] { didSet { save(); OmenCenter.shared.reschedule(omens) } }
     @Published private(set) var wallpaper: UIImage?
 
     static let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -62,12 +64,13 @@ final class Store: ObservableObject {
             setlist = p.setlist
             next = p.next
             snoozeUntil = p.snoozeUntil
+            omens = p.omens ?? []
         }
         if let d = try? Data(contentsOf: Self.wallpaperURL) { wallpaper = UIImage(data: d) }
     }
 
     func save() {
-        let p = Persisted(settings: settings, setlist: setlist, next: next, snoozeUntil: snoozeUntil)
+        let p = Persisted(settings: settings, setlist: setlist, next: next, snoozeUntil: snoozeUntil, omens: omens)
         if let d = try? JSONEncoder().encode(p) { try? d.write(to: Self.stateURL, options: .atomic) }
     }
 
@@ -107,6 +110,10 @@ final class Store: ObservableObject {
     }
 
     // MARK: - Schedule
+
+    func nextOmen(after from: Date) -> (date: Date, omen: Omen)? {
+        omens.compactMap { o in o.next(after: from).map { ($0, o) } }.min { $0.0 < $1.0 }
+    }
 
     func occurrences(after from: Date, count: Int) -> [Date] {
         guard settings.days.contains(true), count > 0 else { return [] }

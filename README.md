@@ -41,6 +41,10 @@ Turn on GitHub Pages: repo **Settings → Pages → Deploy from a branch**, pick
 
 Same sword-handed clock, same rotating setlist, but it rings with the phone locked. Needs iOS 26 or later.
 
+Same look as the web page: the spiked iron clock, blood pouring off the top of the screen and dripping and splashing off the blade tips, the pool along the bottom, and bats and crows on the hour. **Daytime display** and **Nightstand** keep it on screen as a clock.
+
+**Crow Omens** are reminders. Each one is a real scheduled notification with the crow-caw sound, so it caws with the phone locked or the app closed (allow notifications for Metal Alarm). With the app open you get the crows and your note on screen instead.
+
 ## How it rings when locked
 
 Two layers:
@@ -89,4 +93,5 @@ Every push to `ios/` builds the app on GitHub's Mac servers (**Actions → iOS a
 
 - `ios/tools/render-art.cjs` renders the web clock's SVG into the PNG layers in `ios/MetalAlarm/Resources/Art` (needs Playwright).
 - `ios/tools/make-riff.py` synthesizes the built-in bell-and-chug alarm.
+- `ios/tools/make-caw.py` synthesizes the crow caw the omens play.
 - Fonts are Metal Mania, UnifrakturMaguntia, and Barlow Condensed, all SIL Open Font License (licenses next to the fonts).

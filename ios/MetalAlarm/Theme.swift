@@ -18,6 +18,7 @@ enum Theme {
     static func heavy(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", size: size) }
     static func semi(_ size: CGFloat) -> Font { .custom("BarlowCondensed-SemiBold", size: size) }
     static func body(_ size: CGFloat) -> Font { .custom("BarlowCondensed-Regular", size: size) }
+    static func title(_ size: CGFloat) -> Font { .custom("Cinzel", size: size).weight(.bold) }
 }
 
 extension Color {

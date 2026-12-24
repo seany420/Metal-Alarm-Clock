@@ -329,7 +329,7 @@ final class AlarmEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
             MPMediaItemPropertyArtist: songBand,
             MPNowPlayingInfoPropertyPlaybackRate: 1.0,
         ]
-        if let img = UIImage(named: "mask") {
+        if let img = UIImage(named: "face") {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: img.size) { _ in img }
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
