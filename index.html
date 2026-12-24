@@ -101,6 +101,7 @@ header { display: flex; justify-content: space-between; align-items: baseline; g
 .status { margin-top: 10px; display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 1.05rem; letter-spacing: .04em; }
 .omen-line { font-size: 1rem; color: var(--ash); letter-spacing: .04em; }
 .omen-line b { color: var(--bone); font-weight: 600; }
+.sound-note { margin-top: 8px; padding: 6px 12px; border-radius: 4px; border: 1px dashed var(--blood-hi); background: rgba(74, 3, 7, .6); color: var(--bone); font-size: .95rem; cursor: pointer; }
 .pill { display: inline-block; padding: 2px 10px; border-radius: 3px; font-weight: 800; font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; border: 1px solid var(--line); color: var(--ash); }
 .pill.on { background: linear-gradient(var(--blood-hi), var(--blood)); border-color: var(--blood-hi); color: var(--bone); }
 .pill.snooze { border-color: var(--brass); color: var(--bone); }
@@ -392,6 +393,7 @@ body.night #stains { opacity: .6; }
     <div class="date" id="date"></div>
     <div class="status"><span class="pill" id="arm-pill">Off</span><span id="status-text">No alarm set</span></div>
     <div class="omen-line" id="omen-line" hidden></div>
+    <button class="sound-note" id="sound-note" type="button">Sound is asleep. Tap here so alarms and crows can be heard.</button>
   </div>
 
   <div class="actions">
@@ -724,7 +726,8 @@ body.night #stains { opacity: .6; }
     let W = 0, H = 0, dpr = 1, density = 1, geom = null;
     const G = 1700;
     const drops = [], parts = [], ripples = [], crowns = [];
-    let rivs = [], handDrips = true;
+    let rivs = [], handDrips = true, nextBurst = 0;
+    const runs = [];
 
     // sprites
     function sprite(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
@@ -767,7 +770,6 @@ body.night #stains { opacity: .6; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const n = Math.max(7, Math.round(W / 46 * density));
       rivs = Array.from({ length: n }, (_, i) => newRiv((i + rand(.15, .85)) / n * W, true));
-      if (reduceMotion) frame(0);
     }
     function newRiv(x, scatter) {
       const max = rand(18, 110) * (Math.random() < .15 ? 2.2 : 1);
@@ -823,6 +825,28 @@ body.night #stains { opacity: .6; }
       else stain(x, y + 2, r * rand(6, 10));
       if (ripples.length > 24) ripples.shift();
     }
+    // a bead of blood crawling down the glass, stick-slip, leaving a trail that dries
+    function addRun(x, y, r) { if (runs.length < 12) runs.push({ x, y, ly: y, lx: x, m: r * rand(1.2, 1.8), v: 20, target: rand(20, 90), hold: 0, wob: rand(0, 7) }); }
+    function glassSplat(t) {
+      const x = rand(W * .08, W * .92), y = rand(H * .12, H * .7), big = rand(60, 150);
+      stain(x, y, big);
+      for (let i = 0, n = 3 + (Math.random() * 4 | 0); i < n; i++) {
+        const a = rand(0, Math.PI * 2), d = big * rand(.5, 1.1);
+        stain(x + Math.cos(a) * d, y + Math.sin(a) * d, big * rand(.12, .3));
+      }
+      for (let i = 0, n = 2 + (Math.random() * 3 | 0); i < n; i++) addRun(x + rand(-big * .25, big * .25), y + big * rand(.1, .25), rand(2.5, 4.5));
+    }
+    function spurt(t) {
+      if (!geom || !geom.vis) { glassSplat(t); return; }
+      const side = Math.random() < .5 ? -1 : 1;
+      const x0 = geom.cx + side * 170 * geom.s, y0 = geom.cy + rand(-60, 60) * geom.s;
+      for (let p = 0; p < 3; p++) setTimeout(() => {
+        for (let i = 0; i < 12; i++) {
+          const sp = rand(260, 620), a = -Math.PI / 2 + side * rand(.25, 1.05);
+          addDrop(x0, y0, rand(1.2, 3.2), Math.cos(a) * sp, Math.sin(a) * sp);
+        }
+      }, p * 260);
+    }
     function addDrop(x, y, r, vx = 0, vy = 30) { if (drops.length < 90) drops.push({ x, y, r, vx, vy }); }
 
     // pendant drops hanging off the blade tips and the bottom of the rim
@@ -836,7 +860,7 @@ body.night #stains { opacity: .6; }
       { deg: 212, R: 182, g: .5, rate: .15, size: .9 }
     ];
     function spray(handName, power) {
-      if (reduceMotion || !geom || !geom.vis) return;
+      if (!geom || !geom.vis) return;
       const t = tips.find((p) => p.hand === handName); if (!t) return;
       const deg = angle[handName], a = deg * Math.PI / 180;
       const [x, y] = tip(t.R, deg);
@@ -851,7 +875,6 @@ body.night #stains { opacity: .6; }
     // ---------- flock ----------
     const flock = { birds: [], t0: 0, active: false };
     function summon(kind) {
-      if (reduceMotion) return;
       const dir = Math.random() < .5 ? 1 : -1, scale = clamp(W / 420, .8, 1.6);
       const birds = [];
       const add = (type, n) => {
@@ -863,11 +886,11 @@ body.night #stains { opacity: .6; }
             y: H * rand(.1, .72), vy: 0,
             v: (type === 'crow' ? rand(120, 190) : rand(150, 250)) * (.6 + depth * .5) * scale,
             S: (type === 'crow' ? 44 : 30) * depth * scale,
-            ph: rand(0, 7), fr: type === 'crow' ? rand(7, 9) : rand(15, 19), wob: rand(0, 7)
+            ph: rand(0, 7), fr: type === 'crow' ? rand(13, 17) : rand(15, 19), wob: rand(0, 7), glide: 0, flap: rand(.5, 1.4)
           });
         }
       };
-      if (kind === 'crows') add('crow', 9); else { add('crow', 6); add('bat', 11); }
+      if (kind === 'crows') add('crow', 11); else { add('crow', 9); add('bat', 8); }
       birds.sort((a, b) => a.depth - b.depth);
       flock.birds = birds; flock.active = true; flock.t0 = lastT || performance.now() / 1000;
       document.body.classList.add('flock');
@@ -922,9 +945,13 @@ body.night #stains { opacity: .6; }
       const age = t - flock.t0;
       let alive = 0;
       for (const b of flock.birds) {
-        b.ph += b.fr * dt; b.x += b.v * b.dir * dt;
-        if (b.type === 'bat') { b.wob += dt * rand(2, 5); b.y += Math.sin(b.wob) * 40 * dt + Math.sin(b.wob * 2.3) * 22 * dt; }
-        else b.y += Math.sin(b.ph * .5) * 6 * dt;
+        b.x += b.v * b.dir * dt;
+        if (b.type === 'bat') { b.ph += b.fr * dt; b.wob += dt * rand(2, 5); b.y += Math.sin(b.wob) * 40 * dt + Math.sin(b.wob * 2.3) * 22 * dt; }
+        else {
+          // crows flap a few beats, then glide with wings held up a little, dropping slightly
+          if (b.glide > 0) { b.glide -= dt; b.ph += (Math.asin(.2) + Math.PI * 2 * Math.round(b.ph / (Math.PI * 2)) - b.ph) * Math.min(1, dt * 6); b.y += 9 * dt; if (b.glide <= 0) b.flap = rand(.6, 1.5); }
+          else { b.ph += b.fr * dt; b.y -= 4 * dt; b.flap -= dt; if (b.flap <= 0) b.glide = rand(.4, 1.1); }
+        }
         if ((b.dir > 0 && b.x < W + 80) || (b.dir < 0 && b.x > -80)) alive++;
         b.type === 'bat' ? drawBat(b, t) : drawCrow(b);
         // black silhouettes rim-lit by the blood moon
@@ -943,7 +970,7 @@ body.night #stains { opacity: .6; }
       lastT = t;
       measure();
       ctx.clearRect(0, 0, W, H);
-      if (!reduceMotion) step(t, dt);
+      step(t, dt);
 
       // the band across the top
       ctx.beginPath(); ctx.moveTo(0, 0);
@@ -986,6 +1013,8 @@ body.night #stains { opacity: .6; }
         }
       }
 
+      // beads crawling down the glass
+      for (const u of runs) { const r = u.m * .9; ctx.drawImage(DROP, u.x - r * 1.45, u.y - r * 3.2, r * 2.9, r * 4.35); }
       // falling drops
       for (const d of drops) {
         const st = 1 + Math.min(Math.hypot(d.vx, d.vy) / 900, 1.3), w = d.r * 2.9 / Math.sqrt(st), h = d.r * 4.35 * st;
@@ -1037,7 +1066,8 @@ body.night #stains { opacity: .6; }
         } else if (r.phase === 'hang') {
           r.swell = Math.min(1, r.swell + dt * 1.5); r.hang -= dt;
           if (r.hang <= 0) {
-            addDrop(r.x, bandY(r.x, t) + r.len, r.w * (.9 + r.swell * .5));
+            const ry = bandY(r.x, t) + r.len, rr = r.w * (.9 + r.swell * .5);
+            if (Math.random() < .16) addRun(r.x, ry, rr); else addDrop(r.x, ry, rr);
             r.swell = 0; r.phase = 'back';
           }
         } else {
@@ -1063,6 +1093,26 @@ body.night #stains { opacity: .6; }
           }
         }
       }
+      // runs crawl down the glass
+      for (let i = runs.length - 1; i >= 0; i--) {
+        const u = runs[i];
+        u.hold -= dt;
+        if (u.hold <= 0 && Math.random() < dt * .8) { u.target = rand(0, 1) < .25 ? 0 : rand(25, 110) * Math.sqrt(u.m / 3); u.hold = rand(.2, 1.2); }
+        u.v += (u.target - u.v) * Math.min(1, dt * 4);
+        u.wob += dt * rand(1, 3);
+        u.y += u.v * dt; u.x += Math.sin(u.wob) * 6 * dt;
+        const dy = u.y - u.ly;
+        if (dy > 1.5) {
+          sctx.strokeStyle = 'rgba(115,5,11,.5)'; sctx.lineCap = 'round'; sctx.lineWidth = Math.max(.7, u.m * .5);
+          sctx.beginPath(); sctx.moveTo(u.lx, u.ly); sctx.lineTo(u.x, u.y); sctx.stroke();
+          u.m -= dy * .0065; u.lx = u.x; u.ly = u.y;
+        }
+        if (u.y >= poolY(u.x, t) - 2) { ripples.push({ x: u.x, t, a: 1.5 }); runs.splice(i, 1); }
+        else if (u.m < 1.1) { stain(u.x, u.y, u.m * 5); runs.splice(i, 1); }
+      }
+      // every so often something gets cut: an arterial spurt or a splash right on the glass
+      if (!nextBurst) nextBurst = t + rand(8, 16);
+      if (t > nextBurst) { nextBurst = t + rand(18, 45) * (mode === 'night' ? 1.6 : 1); Math.random() < .55 ? spurt(t) : glassSplat(t); }
       // drops fall
       for (let i = drops.length - 1; i >= 0; i--) {
         const d = drops[i], py = d.y;
@@ -1107,10 +1157,10 @@ body.night #stains { opacity: .6; }
   const fmtHM = (hm) => { const [h, m] = hm.split(':').map(Number); const d = new Date(); d.setHours(h, m); return `${fmt12(d)} ${ampm(d)}`; };
 
   // one loop drives the hands and the blood: 60fps while you're setting things up,
-  // 30 in daytime display, 12 on the nightstand (30 while bats fly or the alarm rings)
+  // 30 in daytime display, 20 on the nightstand (30 while bats fly or the alarm rings)
   let mode = null, rafId = 0, lastFrame = 0, ringing = false;
   function targetFps() {
-    if (mode === 'night') return fx.flockActive || ringing ? 30 : 12;
+    if (mode === 'night') return fx.flockActive || ringing ? 30 : 20;
     if (mode === 'day') return 30;
     return 60;
   }
@@ -1121,7 +1171,7 @@ body.night #stains { opacity: .6; }
     drawHands();
     fx.frame(now);
   }
-  function startLoop() { cancelAnimationFrame(rafId); if (!reduceMotion) rafId = requestAnimationFrame(loop); }
+  function startLoop() { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop); }
 
   function nextAt(hm, days, from) {
     if (!days.some(Boolean)) return null;
@@ -1320,51 +1370,117 @@ body.night #stains { opacity: .6; }
     return b;
   }
 
-  // A crow's caw: a harsh, buzzy sawtooth that rises then sags, pushed through
-  // throat-like formant filters with a rattle of noise and a short echo.
-  function cawSeries(count = 3) {
-    const c = ensureCtx(); if (!c) return;
-    const out = c.createGain(); out.gain.value = .9;
-    const echo = c.createDelay(); echo.delayTime.value = .19;
-    const fb = c.createGain(); fb.gain.value = .22;
-    const elp = c.createBiquadFilter(); elp.type = 'lowpass'; elp.frequency.value = 2200;
-    out.connect(c.destination); out.connect(echo); echo.connect(elp); elp.connect(fb); fb.connect(echo); fb.connect(c.destination);
-    const noise = noiseBuffer(c, .6);
-    const curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 5); }
-    let t = c.currentTime + .05;
+  // A crow's caw, built sample by sample: a jittery pulse train from the syrinx with period doubling for the rasp,
+  // breath noise, a hard "k" onset, and beak/throat resonances that glide from "k" into "aah". Returns mono samples.
+  function synthCaws(sr, count, rnd = Math.random) {
+    const gauss = () => (rnd() + rnd() + rnd() - 1.5) * 1.15;
+    const caws = [];
+    let total = .04;
     for (let n = 0; n < count; n++) {
-      const dur = rand(.3, .4), f0 = rand(500, 580) * (n === count - 1 ? .94 : 1);
-      const o = c.createOscillator(); o.type = 'sawtooth';
-      o.frequency.setValueAtTime(f0 * .82, t);
-      o.frequency.linearRampToValueAtTime(f0 * 1.14, t + dur * .22);
-      o.frequency.linearRampToValueAtTime(f0 * .78, t + dur);
-      const o2 = c.createOscillator(); o2.type = 'square'; o2.frequency.setValueAtTime(f0 * .5, t); o2.frequency.linearRampToValueAtTime(f0 * .4, t + dur);
-      const o2g = c.createGain(); o2g.gain.value = .25;
-      const ws = c.createWaveShaper(); ws.curve = curve;
-      const rough = c.createGain(); rough.gain.value = .65;
-      const lfo = c.createOscillator(); lfo.frequency.value = rand(62, 84);
-      const lg = c.createGain(); lg.gain.value = .35;
-      lfo.connect(lg); lg.connect(rough.gain);
-      const ns = c.createBufferSource(); ns.buffer = noise;
-      const nbp = c.createBiquadFilter(); nbp.type = 'bandpass'; nbp.frequency.value = 1600; nbp.Q.value = .9;
-      const ng = c.createGain(); ng.gain.value = .5;
-      o.connect(ws); o2.connect(o2g); o2g.connect(ws); ws.connect(rough);
-      ns.connect(nbp); nbp.connect(ng); ng.connect(rough);
-      const env = c.createGain();
-      env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + .025);
-      env.gain.linearRampToValueAtTime(.75, t + dur * .6); env.gain.linearRampToValueAtTime(0, t + dur);
-      [[1150, 5, .9], [2350, 6, .55], [700, 3, .4]].forEach(([f, q, a]) => {
-        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * rand(.95, 1.05); bp.Q.value = q;
-        const g = c.createGain(); g.gain.value = a * 2.2;
-        rough.connect(bp); bp.connect(g); g.connect(env);
-      });
-      env.connect(out);
-      for (const s of [o, o2, lfo, ns]) { s.start(t); s.stop(t + dur + .05); }
-      t += dur + rand(.16, .26);
+      const dur = .27 + rnd() * .12, f0 = (470 + rnd() * 90) * (n === count - 1 && count > 2 ? .92 : 1);
+      caws.push({ at: total, dur, f0, rasp: .45 + rnd() * .35 });
+      total += dur + .16 + rnd() * .12;
     }
-    setTimeout(() => { try { out.disconnect(); fb.disconnect(); } catch {} }, (t - c.currentTime + 2) * 1000);
+    total += .35;
+    const N = Math.ceil(total * sr), out = new Float32Array(N);
+    // two-pole resonator, coefficients updated per sample so formants can glide
+    const res = () => ({ y1: 0, y2: 0 });
+    const runRes = (s, x, f, bw) => {
+      const r = Math.exp(-Math.PI * bw / sr), c = 2 * r * Math.cos(2 * Math.PI * f / sr);
+      const y = (1 - r) * x + c * s.y1 - r * r * s.y2; s.y2 = s.y1; s.y1 = y; return y;
+    };
+    for (const cw of caws) {
+      const s0 = Math.floor(cw.at * sr), L = Math.floor(cw.dur * sr);
+      const R = [res(), res(), res(), res(), res()];
+      let ph = 0, period = 0, amp = 1, last = 0, k = 0, am = 0, hp1 = 0, hpx = 0;
+      // "k": a short burst of bright noise before the voice starts
+      const kl = Math.floor(.014 * sr), ks = res();
+      for (let i = 0; i < kl; i++) {
+        const e = Math.sin(Math.PI * i / kl);
+        const idx = s0 - kl + i; if (idx >= 0) out[idx] += runRes(ks, (rnd() * 2 - 1), 2600, 900) * e * 2.2;
+      }
+      for (let i = 0; i < L; i++) {
+        const t = i / L;
+        // pitch: quick rise, then a sag to the end
+        const cont = t < .18 ? .9 + .16 * Math.sin(Math.PI / 2 * t / .18) : 1.06 - .22 * Math.pow((t - .18) / .82, 1.3);
+        if (ph >= 1 || period === 0) {
+          ph -= Math.floor(ph);
+          period = 1 + gauss() * .04;                                    // jitter
+          k++;
+          amp = (k % 2 ? 1 : 1 - cw.rasp * (.6 + rnd() * .4)) * (1 + gauss() * .08); // period doubling + shimmer
+        }
+        ph += cw.f0 * cont / sr / period;
+        // glottal-ish pulse: smooth opening, sharp closing; its slope carries the harmonics
+        const open = ph < .62 ? Math.pow(Math.sin(Math.PI * ph / .62 / 2), 2) : Math.max(0, 1 - (ph - .62) / .08);
+        const g = open * amp, dg = (g - last) * 6; last = g;
+        am += ((rnd() * 2 - 1) - am) * .02;                               // slow irregular roughness
+        const breath = (rnd() * 2 - 1) * (.3 + .7 * open) * .62;
+        const src = (dg + breath) * (1 + am * 2.4);
+        // resonances: F1 and F2 glide from the "k" toward "aah"
+        const glide = Math.min(1, t / .3);
+        const f1 = 820 + 430 * glide, f2 = 1650 + 380 * glide;
+        let v = runRes(R[0], src, f1, 190) * 1.15 + runRes(R[1], src, f2, 210) * .8 +
+                runRes(R[2], src, 2850, 300) * .45 + runRes(R[3], src, 3900, 420) * .18 + runRes(R[4], src, 560, 160) * .04;
+        // envelope: hard attack, slight swell, quick release
+        const env = Math.min(1, i / (.008 * sr)) * (t < .55 ? .85 + .15 * Math.sin(Math.PI * t / .55) : .85) *
+                    (t > .84 ? .5 + .5 * Math.cos(Math.PI * (t - .84) / .16) : 1);
+        v *= env;
+        // crows have almost no low end
+        const hp = .985 * (hp1 + v - hpx); hpx = v; hp1 = hp;
+        out[s0 + i] += hp;
+      }
+    }
+    let peak = 0;
+    for (let i = 0; i < N; i++) { out[i] = Math.tanh(out[i] * 1.4); peak = Math.max(peak, Math.abs(out[i])); }
+    for (let i = 0; i < N; i++) out[i] *= .92 / (peak || 1);
+    return out;
   }
+  // Open-air echo: a short decaying wash of noise with a couple of early reflections off trees and walls.
+  function makeIR(sr) {
+    const L = Math.floor(sr * 1.5), ch = [new Float32Array(L), new Float32Array(L)];
+    for (const d of ch) {
+      let lp = 0;
+      for (let i = 0; i < L; i++) {
+        const t = i / sr, a = .02 + .3 * Math.min(1, t / .6);
+        lp += ((Math.random() * 2 - 1) - lp) * (1 - a);
+        d[i] = lp * Math.exp(-t / .32) * .6;
+      }
+      for (const [ms, g] of [[0, 1], [23, .35], [41, .25], [67, .15]]) d[Math.floor(ms / 1000 * sr)] += g * (d === ch[1] ? .9 : 1);
+    }
+    return ch;
+  }
+
+  let irBuf = null;
+  // Plays a run of caws through an open-air echo. pan: -1 left to 1 right; distant crows are quieter and duller.
+  function cawSeries(count = 3, { pan = 0, gain = 1, delay = 0, far = false } = {}) {
+    const c = ensureCtx(); if (!c) return;
+    const data = synthCaws(c.sampleRate, count);
+    const buf = c.createBuffer(1, data.length, c.sampleRate); buf.getChannelData(0).set(data);
+    if (!irBuf) { const ir = makeIR(c.sampleRate); irBuf = c.createBuffer(2, ir[0].length, c.sampleRate); irBuf.getChannelData(0).set(ir[0]); irBuf.getChannelData(1).set(ir[1]); }
+    const src = c.createBufferSource(); src.buffer = buf;
+    const g = c.createGain(); g.gain.value = gain;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = far ? 2600 : 9000;
+    const pn = c.createStereoPanner ? c.createStereoPanner() : null;
+    const verb = c.createConvolver(); verb.normalize = true; verb.buffer = irBuf;
+    const wet = c.createGain(); wet.gain.value = far ? .45 : .2;
+    src.connect(lp); lp.connect(g);
+    let node = g;
+    if (pn) { pn.pan.value = clamp(pan, -1, 1); g.connect(pn); node = pn; }
+    node.connect(c.destination); node.connect(verb); verb.connect(wet); wet.connect(c.destination);
+    src.start(c.currentTime + .03 + delay);
+    src.onended = () => setTimeout(() => { try { node.disconnect(); verb.disconnect(); wet.disconnect(); } catch {} }, 2000);
+  }
+  // An omen: one crow calls close by, another answers from farther off.
+  function omenCaws() {
+    const side = Math.random() < .5 ? -1 : 1;
+    cawSeries(3, { pan: side * .35 });
+    cawSeries(2, { pan: -side * .7, gain: .45, delay: 2.1, far: true });
+  }
+  function updateSoundNote() {
+    const n = $('#sound-note'); if (!n) return;
+    n.hidden = !!(actx && actx.state === 'running');
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && actx && actx.state !== 'running') actx.resume().catch(() => {}); });
 
   let riff = null;
   function startRiff() {
@@ -1537,7 +1653,7 @@ body.night #stains { opacity: .6; }
   });
   let bannerTimer = null;
   function fireOmen(o) {
-    cawSeries(3);
+    omenCaws();
     fx.summon('crows');
     const n = new Date();
     $('#ob-kick').textContent = `The crow calls · ${fmt12(n)} ${ampm(n)}`;
@@ -1547,7 +1663,7 @@ body.night #stains { opacity: .6; }
     bannerTimer = setTimeout(() => { $('#omen-banner').hidden = true; }, 3 * 60000);
   }
   $('#ob-dismiss').addEventListener('click', () => { $('#omen-banner').hidden = true; clearTimeout(bannerTimer); });
-  $('#caw-test').addEventListener('click', () => { ensureCtx(); cawSeries(3); });
+  $('#caw-test').addEventListener('click', () => { ensureCtx(); omenCaws(); });
   $('#flock-test').addEventListener('click', () => { fx.summon('mixed'); fx.sprayAll(); if (state.hourCaw) { ensureCtx(); cawSeries(2); } });
   const hourCaw = $('#hour-caw');
   hourCaw.checked = state.hourCaw;
@@ -1573,16 +1689,16 @@ body.night #stains { opacity: .6; }
     }
     // bats and crows on the hour
     const n = new Date(now);
-    if (n.getMinutes() === 0 && n.getSeconds() < 30) {
+    if (n.getMinutes() < 2) {
       const key = n.toDateString() + n.getHours();
       if (key !== lastFlockKey) {
         lastFlockKey = key;
-        if (!ringing) { fx.summon('mixed'); fx.sprayAll(); if (state.hourCaw) cawSeries(2); }
+        if (!ringing) { fx.summon('mixed'); fx.sprayAll(); if (state.hourCaw) cawSeries(2, { pan: Math.random() * 1.4 - .7, gain: .7 }); }
       }
     }
     lastCheck = now;
   }
-  setInterval(() => { checkAll(); updateReadout(); if (reduceMotion) drawHands(); }, 1000);
+  setInterval(() => { checkAll(); updateReadout(); updateSoundNote(); }, 1000);
 
   /* ---------- display modes / wake lock ---------- */
   let lock = null;

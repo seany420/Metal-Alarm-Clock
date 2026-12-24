@@ -26,6 +26,7 @@ Turn on GitHub Pages: repo **Settings → Pages → Deploy from a branch**, pick
 
 ## Limits
 
+- Best free setup: open the GitHub Pages link in Safari, Share → **Add to Home Screen**, and launch it from that icon. It runs full screen, works offline, and picks up every update on its own.
 - It's a web app, so the page has to be **open and on screen** for alarms, omens and the hourly flock. Phones freeze background tabs. The display modes exist for this.
 - Songs aren't included. Load files you own; they stay on your phone (browser storage) and never upload anywhere.
 - No movie characters or props are drawn in. Use The Backdrop for stills you've saved.
@@ -93,5 +94,5 @@ Every push to `ios/` builds the app on GitHub's Mac servers (**Actions → iOS a
 
 - `ios/tools/render-art.cjs` renders the web clock's SVG into the PNG layers in `ios/MetalAlarm/Resources/Art` (needs Playwright).
 - `ios/tools/make-riff.py` synthesizes the built-in bell-and-chug alarm.
-- `ios/tools/make-caw.py` synthesizes the crow caw the omens play.
+- `ios/tools/caw-synth.js` is the crow caw synthesizer shared by the web page and the app (see `make-caw.py` for the render command).
 - Fonts are Metal Mania, UnifrakturMaguntia, and Barlow Condensed, all SIL Open Font License (licenses next to the fonts).
