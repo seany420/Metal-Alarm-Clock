@@ -34,7 +34,7 @@ Turn on GitHub Pages: repo **Settings → Pages → Deploy from a branch**, pick
 ## Files
 
 - `index.html`: the whole app (clock, canvas blood effects, alarm, setlist, crow omens, synth riff and crow caw)
-- `manifest.webmanifest`, `icon.svg`, `sw.js`: home-screen install and offline support
+- `manifest.webmanifest`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `sw.js`: home-screen install, icon and offline support (icons rendered by `ios/tools/render-icon.cjs`)
 
 ---
 
