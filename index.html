@@ -458,7 +458,7 @@ body.night #stains { opacity: .6; }
     <h2 id="keep-h">Keep it <span>alive</span></h2>
     <ul class="notes">
       <li><b>Leave this page open.</b> Phones freeze background web pages, so alarms, omens and the hourly flock only happen while this screen is up.</li>
-      <li><b>Daytime display</b> runs the full show with the screen kept awake. <b>Nightstand mode</b> dims it, slows the blood down and arms your alarm.</li>
+      <li><b>Daytime display</b> runs the full show with the screen kept awake. <b>Nightstand mode</b> dims it and slows the blood down. Neither one arms your alarm: do that yourself in The Summoning.</li>
       <li><b>Plug the phone in</b> and turn the volume up. If the screen still dims, raise Auto-Lock (iPhone) or Screen timeout (Android) while it charges.</li>
       <li><b>Tap anything once</b> after opening the page. Browsers only allow sound after you've touched the page.</li>
       <li><b>Run Test alarm</b> and <b>Hear the crow</b> the first time so you know they're loud enough.</li>
@@ -1723,7 +1723,6 @@ body.night #stains { opacity: .6; }
     document.body.classList.toggle('night', m === 'night');
     lowPower = m === 'night';
     fx.setDensity(m === 'night' ? .5 : 1.25);
-    if (m === 'night' && !state.armed) { state.armed = true; save(); renderArm(); }
     $('#display-exit').textContent = m === 'night' ? 'Exit nightstand' : 'Exit display';
     requestWakeLock();
     try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch {}

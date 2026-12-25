@@ -11,7 +11,7 @@ A forged iron phone clock with sword and dagger hands. Blood pours off the top o
 3. **The Setlist:** tap **Load** on each song and pick the audio file from your phone. Default slots: For Whom the Bell Tolls, Raining Blood, Domination, (sic), Blackened, Blind, Epic, Master of Puppets, Iron Man. Add more with **Add more songs** (files named `Band - Title.mp3` get split automatically).
 4. **Crow Omens:** reminders. Set a time and a note; a crow caws 3 times, crows fly across, and the note stays on screen until you dismiss it. **Hear the crow** and **Summon the flock** test them.
 5. **The Backdrop:** optional picture behind the clock. Any slasher still or album art you've saved works.
-6. **Daytime display** runs the full show with the screen kept awake. Before bed, plug in and tap **Nightstand mode**: dimmed, slower blood, alarm armed.
+6. **Daytime display** runs the full show with the screen kept awake. Before bed, plug in and tap **Nightstand mode**: dimmed, slower blood. Display modes never arm the alarm; arm it yourself.
 
 When it goes off: **Snooze** gives 9 minutes. **Hold to kill it** takes a 2-second hold.
 

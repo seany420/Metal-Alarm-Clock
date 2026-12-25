@@ -54,10 +54,6 @@ struct RootView: View {
     }
 
     private func enter(_ m: DisplayMode) {
-        if m == .night && !store.settings.armed {
-            store.settings.armed = true
-            engine.settingsChanged()
-        }
         withAnimation(.easeInOut(duration: 0.4)) { mode = m }
     }
 
@@ -124,7 +120,7 @@ struct RootView: View {
 
     private var extras: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Daytime display keeps the full show on screen. Nightstand dims it, slows the blood and arms your alarm. The alarm and omens go off either way, even locked.")
+            Text("Daytime display keeps the full show on screen. Nightstand dims it and slows the blood. Neither one arms your alarm. The alarm and omens go off either way, even locked.")
                 .font(Theme.body(18)).foregroundStyle(Theme.ash)
             HStack(spacing: 10) {
                 Button("Test alarm") { engine.fire() }
