@@ -6,7 +6,7 @@ struct RootView: View {
     @EnvironmentObject var engine: AlarmEngine
     @State private var sheet: Sheet?
     @State private var testNote = ""
-    @State private var mode: DisplayMode?
+    @State private var mode: DisplayMode? = DisplayMode(rawValue: UserDefaults.standard.string(forKey: "displayMode") ?? "")
     @ObservedObject private var omens = OmenCenter.shared
 
     enum Sheet: String, Identifiable {
@@ -48,6 +48,7 @@ struct RootView: View {
         }
         .onChange(of: mode, initial: true) { _, m in
             UIApplication.shared.isIdleTimerDisabled = m != nil
+            UserDefaults.standard.set(m?.rawValue, forKey: "displayMode")
             FX.shared.mode = m
             FX.shared.setDensity(m == .night ? 0.5 : m == .day ? 1.25 : 1)
         }

@@ -54,19 +54,10 @@ struct Readout: View {
         TimelineView(.periodic(from: .now, by: 1)) { tl in
             let now = tl.date
             VStack(spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(clockTime(now))
-                        .font(Theme.heavy(96))
-                        .monospacedDigit()
-                        .shadow(color: Theme.bloodHi.opacity(0.35), radius: 16)
-                    Text(amPM(now))
-                        .font(Theme.heavy(34))
-                        .foregroundStyle(Theme.bloodHi)
-                }
-                .foregroundStyle(Theme.bone)
                 Text(now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                    .font(Theme.gothic(24))
-                    .foregroundStyle(Theme.ash)
+                    .font(Theme.gothic(28))
+                    .foregroundStyle(Theme.bone)
+                    .shadow(color: Theme.bloodHi.opacity(0.35), radius: 10)
                 status(now)
                     .padding(.top, 8)
                 if let o = store.nextOmen(after: now) {

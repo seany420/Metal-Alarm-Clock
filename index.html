@@ -93,13 +93,7 @@ header { display: flex; justify-content: space-between; align-items: baseline; g
 #clock { display: block; width: 90%; margin: 0 auto; overflow: visible; }
 
 .readout { display: grid; justify-items: center; gap: 2px; text-align: center; }
-.digital {
-  font-weight: 800; font-size: clamp(3.6rem, 18vw, 6.2rem); line-height: .95;
-  font-variant-numeric: tabular-nums; letter-spacing: .01em;
-  text-shadow: 0 0 26px rgba(216, 20, 30, .4), 0 3px 0 var(--blood-dark);
-}
-.digital small { font-size: .38em; color: var(--blood-hi); margin-left: .12em; }
-.date { font-family: var(--gothic); font-size: 1.4rem; color: var(--ash); }
+.date { font-family: var(--gothic); font-size: 1.6rem; color: var(--bone); text-shadow: 0 0 14px rgba(216, 20, 30, .35); }
 .status { margin-top: 10px; display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 1.05rem; letter-spacing: .04em; }
 .omen-line { font-size: 1rem; color: var(--ash); letter-spacing: .04em; }
 .omen-line b { color: var(--bone); font-weight: 600; }
@@ -205,7 +199,7 @@ header { display: flex; justify-content: space-between; align-items: baseline; g
 body.display .panel, body.display header, body.display .actions { display: none; }
 body.display #display-exit { display: inline-flex; position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 120; opacity: .6; }
 body.display .wrap { min-height: 100%; justify-content: center; padding-top: calc(env(safe-area-inset-top, 0px) + 40px); }
-body.display .stage { width: min(100%, 64vh, 580px); }
+body.display .stage { width: min(100%, 74vh, 640px); }
 .lock-note { color: var(--ash); font-size: .9rem; text-align: center; }
 /* Nightstand: dim everything except the alarm screen. Black pixels on OLED iPhones draw almost no power. */
 body.night::after { content: ""; position: fixed; inset: 0; z-index: 35; pointer-events: none; background: rgba(0, 0, 0, .5); }
@@ -391,7 +385,6 @@ body.night #stains { opacity: .6; }
   </section>
 
   <div class="readout">
-    <div class="digital" id="digital" aria-live="off">--:--</div>
     <div class="date" id="date"></div>
     <div class="status"><span class="pill" id="arm-pill">Off</span><span id="status-text">No alarm set</span></div>
     <div class="omen-line" id="omen-line" hidden></div>
@@ -1202,7 +1195,7 @@ body.night #stains { opacity: .6; }
   }
   function updateReadout() {
     const n = new Date();
-    $('#digital').innerHTML = `${fmt12(n)}<small>${ampm(n)}</small>`;
+    $('#clock').setAttribute('aria-label', `Clock showing ${fmt12(n)} ${ampm(n)}`);
     $('#date').textContent = `${DAY[n.getDay()]}, ${n.getDate()} ${MON[n.getMonth()]}`;
     const pill = $('#arm-pill'), txt = $('#status-text');
     if (state.snoozeUntil) {
@@ -1726,8 +1719,8 @@ body.night #stains { opacity: .6; }
     lowPower = m === 'night';
     fx.setDensity(m === 'night' ? .5 : 1.25);
     $('#display-exit').textContent = m === 'night' ? 'Exit nightstand' : 'Exit display';
+    store.set('mode', m);
     requestWakeLock();
-    try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch {}
     $('#scroller').scrollTop = 0;
     updateReadout(); drawHands();
   }
@@ -1735,13 +1728,15 @@ body.night #stains { opacity: .6; }
     mode = null; lowPower = false;
     document.body.classList.remove('display', 'night');
     fx.setDensity(1);
+    store.set('mode', null);
     if (lock) { lock.release().catch(() => {}); lock = null; }
-    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch {}
     updateLockNote(); drawHands();
   }
   $('#day-btn').addEventListener('click', () => enterMode('day'));
   $('#night-btn').addEventListener('click', () => enterMode('night'));
   $('#display-exit').addEventListener('click', exitMode);
+  // if the phone dropped the screen lock while you were in another app, the first touch gets it back
+  document.addEventListener('pointerdown', () => { if (mode && !lock) requestWakeLock(); }, { capture: true });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { if (mode || ringing) requestWakeLock(); checkAll(); updateReadout(); }
   });
@@ -1750,6 +1745,7 @@ body.night #stains { opacity: .6; }
 
   /* ---------- boot ---------- */
   fx.resize();
+  { const m = store.get('mode', null); if (m === 'day' || m === 'night') enterMode(m); }
   drawHands();
   startLoop();
   updateReadout(); renderSetlist(); renderOmens();
